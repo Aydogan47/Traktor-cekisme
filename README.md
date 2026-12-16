@@ -4,15 +4,16 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 
 ## Nasıl oynanır
 
-- **GAZ** düğmesine basılı tut, traktör römorku çamurda çeker.
-- Motor ısınırsa patlar. Isı çubuğu kızarınca gazı bırak, sonra yine bas.
+- **Ana sayfa:** Yükü seç (◀ ▶), **BAŞLAT**'a bas. Buradan **Lig**, **Garaj** ve **En yüksek rekorlar** ekranlarına gidilir.
+- **GAZ** düğmesine basılı tut, traktör kızağı çamurda çeker.
+- Motor ısınırsa patlar. Isı çubuğu kızarınca gazı bırak, sonra yine bas. İpucu: gazı kısa kısa bırakıp basmak motoru soğuk tutar.
 - Fazla gazda traktör şaha kalkar ve devrilebilir.
-- Römorktaki ağırlık kutusu ilerledikçe öne kayar, çekiş zorlaşır. **100 m tam çekiş.**
-- Kazandığın paralarla garajda Motor, Lastik, Ön ağırlık ve Soğutma alırsın.
-- Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** karşı yarışırsın.
-- **Kızıl Tepe Ligi:** 8 yapay zekâ rakip sırayla gelir. Rakibin hayaletini geçersen lig ödülünü alır, sıradakine geçersin. İkiniz de tam çekerseniz hızlı olan kazanır. Rakiplerin traktörleri de giderek güçlenir; garajı geliştirmen gerekir.
-- **Boya:** Paralarınla traktörünü yeşil, mavi, turuncu ya da siyaha boyayabilirsin.
-- İpucu: Isı çubuğu yarıyı geçince gazı kısa kısa bırakıp basmak motoru soğuk tutar.
+- Kızaktaki ağırlık kutusu ilerledikçe öne kayar, çekiş zorlaşır. **100 m tam çekiş.**
+- **Duraklatma:** Çekiş sırasında sol üstteki ❚❚ düğmesi (klavyede Esc ya da P). Menüde Devam, Yeniden başla, Garaj, Ana sayfa ve Ses var. Uygulamadan çıkınca oyun kendiliğinden durur.
+- **Garaj:** Ucuzdan pahalıya **10 traktör** (Tosun 35'ten Kızıl Tepe Canavarı'na). Altın biriktirdikçe yenisini alırsın; aldığın traktörler arasında istediğini kullanırsın. Motor, Lastik, Ön ağırlık ve Soğutma parçaları bütün traktörlerde geçerlidir. Boya da buradan alınır.
+- **Yükler:** Hafif 6 t, Orta 9 t, Ağır 12 t, Çok ağır 16 t, Canavar 22 t. Ağır yük daha çok altın verir.
+- **Kızıl Tepe Ligi:** 8 yapay zekâ rakip. Rakibin hayaletini geçersen lig ödülünü alır, sıradakine geçersin. İkiniz de tam çekerseniz hızlı olan kazanır.
+- Rekorun telefona kaydedilir; serbest çekişte kendi rekorunun **hayaletine** karşı yarışırsın.
 
 ## Android telefonda test
 
