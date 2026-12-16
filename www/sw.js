@@ -1,5 +1,5 @@
 // Basit çevrimdışı önbellek: önce ağ, ağ yoksa önbellek.
-const C = 'tc-v1';
+const C = 'tc-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (e) => {

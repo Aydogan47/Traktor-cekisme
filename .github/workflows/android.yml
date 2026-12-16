@@ -28,6 +28,9 @@ jobs:
       - name: Bağımlılıklar
         run: npm install
 
+      - name: Fizik ve lig testleri
+        run: npm test
+
       - name: Android projesini oluştur
         run: |
           npx cap add android

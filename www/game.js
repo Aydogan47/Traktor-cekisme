@@ -1,12 +1,19 @@
 // Traktör Çekişme — oyun, çizim, ses ve arayüz
 (function () {
   'use strict';
-  const { TRACK, LOADS, UPGRADES, stats, newRun, step, coins } = window.Phys;
+  const { TRACK, LOADS, UPGRADES, RIVALS, stats, newRun, step, coins, botRun, rivalLv, beats } = window.Phys;
+  const PAINTS = [
+    { id: 'kirmizi', name: 'Kırmızı', col: '#c8361f', cost: 0 },
+    { id: 'yesil', name: 'Yeşil', col: '#3f8f3a', cost: 150 },
+    { id: 'mavi', name: 'Mavi', col: '#2f6fc0', cost: 150 },
+    { id: 'turuncu', name: 'Turuncu', col: '#e0761e', cost: 250 },
+    { id: 'siyah', name: 'Siyah', col: '#2b2b2b', cost: 400 },
+  ];
   const $ = (id) => document.getElementById(id);
 
   // ---------- kayıt ----------
   const SAVE_KEY = 'tc_save_v1';
-  const defSave = () => ({ coins: 0, lv: { motor: 1, lastik: 1, agirlik: 1, sogutma: 1 }, best: {}, top: [], load: 0, sound: true });
+  const defSave = () => ({ coins: 0, lv: { motor: 1, lastik: 1, agirlik: 1, sogutma: 1 }, best: {}, top: [], load: 0, sound: true, league: 0, paint: 'kirmizi', paints: ['kirmizi'] });
   let save;
   try { save = Object.assign(defSave(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = defSave(); }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
@@ -74,6 +81,7 @@
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
   // ---------- oyun durumu ----------
+  let curLoad = save.load || 0;
   let mode = 'garage'; // garage | count | pull | anim | result
   let run = null, st = null, load = null, loadIdx = save.load || 0;
   let hold = false, countT = 0, animT = 0;
@@ -81,7 +89,10 @@
   let wheelA = 0, frontA = 0, shake = 0, flash = 0, flipA = 0, flipV = 0;
   let parts = [];
   let camX = 0;
-  let endInfo = null;
+  let kind = 'free'; // free | league
+  let rival = null; // lig rakibi: { rv, idx, res }
+  let ghostCol = null;
+  const paintCol = () => (PAINTS.find((p) => p.id === save.paint) || PAINTS[0]).col;
 
   // ---------- garaj arayüzü ----------
   function renderGarage() {
@@ -110,6 +121,37 @@
       b.onclick = () => { loadIdx = i; save.load = i; persist(); blip(440, 0.06); renderGarage(); };
       l.appendChild(b);
     });
+    // lig
+    const lg = $('league');
+    const li = save.league;
+    if (li >= RIVALS.length) {
+      lg.innerHTML = `<div class="rival"><div class="swatch" style="background:#ffc53d">🏆</div><div><b>ŞAMPİYONSUN!</b><small>Bütün rakipleri yendin. Yine de meydan okuyabilirsin.</small></div></div>`;
+    } else {
+      const rv = RIVALS[li], res = rivalResult(li);
+      const target = res.state === 'full' ? `Tam çekiş · ${res.t.toFixed(1)} sn` : `${res.x.toFixed(1)} m`;
+      lg.innerHTML = `<div class="rival"><div class="swatch" style="background:${rv.color}">🚜</div><div><b>${li + 1}. ${rv.name}</b>`
+        + `<small>${LOADS[rv.load].name} yük · Hedef: ${target} · Ödül: 🪙 ${rv.prize}</small>`
+        + `<small>Traktörü: Motor ${rv.lv[0]} · Lastik ${rv.lv[1]} · Ağırlık ${rv.lv[2]} · Soğutma ${rv.lv[3]}</small></div></div>`;
+    }
+    let lp = '<div class="ladder">';
+    for (let i = 0; i < RIVALS.length; i++) lp += `<span class="${i < li ? 'won' : i === li ? 'cur' : ''}" title="${RIVALS[i].name}"></span>`;
+    lg.innerHTML += lp + '</div>';
+    $('leagueBtn').textContent = li >= RIVALS.length ? 'ŞAMPİYONA RÖVANŞ' : 'MEYDAN OKU';
+    // boya
+    const pc = $('paints'); pc.innerHTML = '';
+    for (const pt of PAINTS) {
+      const own = save.paints.includes(pt.id);
+      const b = document.createElement('button');
+      b.className = 'paintbtn' + (save.paint === pt.id ? ' sel' : '');
+      b.innerHTML = `<span class="swatch" style="background:${pt.col}"></span><small>${own ? pt.name : '🪙 ' + pt.cost}</small>`;
+      b.disabled = !own && save.coins < pt.cost;
+      b.onclick = () => {
+        if (!own) { if (save.coins < pt.cost) return; save.coins -= pt.cost; save.paints.push(pt.id); blip(660); }
+        else blip(440, 0.06);
+        save.paint = pt.id; persist(); renderGarage();
+      };
+      pc.appendChild(b);
+    }
     const tl = $('topList'); tl.innerHTML = '';
     if (!save.top.length) tl.innerHTML = '<li>Henüz çekiş yok. İlk rekoru sen kır!</li>';
     for (const t of save.top) {
@@ -119,21 +161,38 @@
     }
   }
   $('sndBtn').onclick = () => { save.sound = !save.sound; persist(); if (save.sound) audioInit(); else engineSound(false, 0, 0, 0); renderGarage(); };
-  $('goBtn').onclick = () => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); startPull(); };
-  $('againBtn').onclick = () => startPull();
+  $('goBtn').onclick = () => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); startPull('free'); };
+  $('leagueBtn').onclick = () => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); startPull('league'); };
+  $('againBtn').onclick = () => startPull(kind);
+
+  // Rakip sonucu deterministik: bir kez hesapla, sakla.
+  const rivalCache = {};
+  function rivalResult(i) {
+    if (!rivalCache[i]) { const rv = RIVALS[i]; rivalCache[i] = botRun(rivalLv(rv), LOADS[rv.load], rv.ai); }
+    return rivalCache[i];
+  }
   $('garBtn').onclick = () => showGarage();
 
   function show(id) { for (const l of ['garage', 'hud', 'result']) $(l).classList.toggle('on', l === id); }
   function showGarage() { mode = 'garage'; show('garage'); renderGarage(); engineSound(false, 0, 0, 0); }
 
-  function startPull() {
-    st = stats(save.lv); load = LOADS[loadIdx];
+  function startPull(k) {
+    kind = k || 'free';
+    rival = null; ghostCol = null;
+    let li = loadIdx;
+    if (kind === 'league') {
+      const idx = Math.min(save.league, RIVALS.length - 1);
+      const rv = RIVALS[idx];
+      rival = { rv, idx, res: rivalResult(idx) };
+      li = rv.load; ghostCol = rv.color;
+    }
+    st = stats(save.lv); load = LOADS[li]; curLoad = li;
     run = newRun(); hold = false; $('gas').classList.remove('on');
-    ghost = loadGhost(loadIdx); rec = [[0, 0]]; recT = 0;
+    ghost = rival ? rival.res.rec : loadGhost(li); rec = [[0, 0]]; recT = 0;
     wheelA = frontA = 0; shake = flash = 0; flipA = flipV = 0; parts = []; camX = 0;
     countT = 3; acc = 0; mode = 'count'; show('hud');
     $('count').style.display = 'flex'; $('count').textContent = '3'; blip(440);
-    $('warn').textContent = ''; $('ghostInfo').textContent = ghost ? 'Hayalet: kendi rekorun' : '';
+    $('warn').textContent = ''; $('ghostInfo').textContent = rival ? `Rakip: ${rival.rv.name} · ${load.name} yük` : ghost ? 'Hayalet: kendi rekorun' : '';
   }
 
   // ---------- gaz düğmesi ----------
@@ -197,7 +256,7 @@
       if (ghost) {
         const gi = Math.min(ghost.length - 1, Math.floor(run.t * 10));
         const diff = run.x - ghost[gi][0];
-        $('ghostInfo').textContent = 'Hayalete göre: ' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' m';
+        $('ghostInfo').textContent = (rival ? rival.rv.name + ': ' : 'Hayalete göre: ') + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' m · ' + run.t.toFixed(1) + ' sn';
       }
       if (run.state !== 'run') endPull();
     }
@@ -250,10 +309,25 @@
     const isBest = d > prev;
     if (isBest) {
       save.best[load.id] = d;
-      try { localStorage.setItem(ghostKey(loadIdx), JSON.stringify(rec)); } catch (e) {}
+      try { localStorage.setItem(ghostKey(curLoad), JSON.stringify(rec)); } catch (e) {}
+    }
+    let leagueTxt = '';
+    if (rival) {
+      const won = beats(run, rival.res);
+      const rr = rival.res;
+      const theirs = rr.state === 'full' ? `${rr.t.toFixed(1)} sn'de tam çekiş` : `${rr.x.toFixed(1)} m`;
+      if (won) {
+        const firstWin = rival.idx === save.league;
+        if (firstWin) { save.coins += rival.rv.prize; save.league++; }
+        leagueTxt = `<b>${rival.rv.name.toUpperCase()} YENİLDİ!</b> (${theirs})<br>`
+          + (firstWin ? `Lig ödülü +${rival.rv.prize} 🪙<br>` : '')
+          + (firstWin && save.league >= RIVALS.length ? '🏆 <b>KIZIL TEPE ŞAMPİYONUSUN!</b><br>' : firstWin ? `Sıradaki rakip: ${RIVALS[save.league].name}<br>` : '');
+      } else {
+        leagueTxt = `<b>${rival.rv.name} kazandı</b> (${theirs})<br>`;
+      }
     }
     const reasons = { full: 'Tam çekiş', stop: 'Durdu', flip: 'Devrildi', blow: 'Motor patladı' };
-    save.top.push({ d, l: loadIdx, r: reasons[run.state] });
+    save.top.push({ d, l: curLoad, r: reasons[run.state] });
     save.top.sort((a, b) => b.d * LOADS[b.l].mult - a.d * LOADS[a.l].mult);
     save.top = save.top.slice(0, 5);
     persist();
@@ -272,7 +346,7 @@
     };
     $('resTitle').textContent = titles[run.state];
     $('resDist').textContent = d.toFixed(1) + ' m';
-    $('resInfo').innerHTML = `${isBest ? '<b>YENİ REKOR!</b> Hayaletin kaydedildi.<br>' : `Rekorun: ${prev.toFixed(1)} m<br>`}+${earned} 🪙 · ${load.name} yük<br><small>${tips[run.state]}</small>`;
+    $('resInfo').innerHTML = leagueTxt + `${isBest ? '<b>YENİ REKOR!</b> Hayaletin kaydedildi.<br>' : `Rekorun: ${prev.toFixed(1)} m<br>`}+${earned} 🪙 · ${load.name} yük<br><small>${tips[run.state]}</small>`;
     show('result');
   }
 
@@ -351,8 +425,8 @@
       for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#111'; ctx.fillRect(fx - 4, groundY - i * 10 - 10, 8, 10); }
     }
     // rekor bayrağı
-    const best = save.best[LOADS[loadIdx].id];
-    if (best && mode !== 'garage') {
+    const best = save.best[LOADS[curLoad].id];
+    if (best && mode !== 'garage' && !rival) {
       const bx = sx(best);
       ctx.fillStyle = '#2a1a12'; ctx.fillRect(bx - 1.5, groundY - ppm * 2.4, 3, ppm * 2.4);
       ctx.fillStyle = '#e5301b'; ctx.beginPath(); ctx.moveTo(bx, groundY - ppm * 2.4); ctx.lineTo(bx + ppm * 0.9, groundY - ppm * 2.15); ctx.lineTo(bx, groundY - ppm * 1.9); ctx.fill();
@@ -365,8 +439,8 @@
       const a = ghost[Math.floor(gi)], b = ghost[Math.min(ghost.length - 1, Math.ceil(gi))];
       const f = gi - Math.floor(gi);
       const gx = a[0] + (b[0] - a[0]) * f, gp = a[1] + (b[1] - a[1]) * f;
-      ctx.globalAlpha = 0.33;
-      drawRig(gx, gp, 0, 0, gx / TRACK, true);
+      ctx.globalAlpha = ghostCol ? 0.5 : 0.33;
+      drawRig(gx, gp, 0, 0, gx / TRACK, true, ghostCol);
       ctx.globalAlpha = 1;
     }
 
@@ -426,7 +500,7 @@
   }
 
   // Traktör + römork kızağı
-  function drawRig(x, pitch, sink, thr, prog, isGhost) {
+  function drawRig(x, pitch, sink, thr, prog, isGhost, tint) {
     const px = sx(x), py = groundY + sink * 0.3 * ppm;
     // kızak (römork)
     const sledX = x - 5.6;
@@ -441,7 +515,7 @@
     ctx.fillRect(bxp, groundY - ppm * 1.25, bw, ppm * 0.9);
     if (!isGhost) {
       ctx.fillStyle = '#ffc53d'; ctx.font = `bold ${Math.round(ppm * 0.3)}px system-ui`; ctx.textAlign = 'center';
-      ctx.fillText((load || LOADS[loadIdx]).ton + 't', bxp + bw / 2, groundY - ppm * 0.68);
+      ctx.fillText((load || LOADS[curLoad]).ton + 't', bxp + bw / 2, groundY - ppm * 0.68);
     }
     // zincir
     const hl = { x: -0.95, y: 0.55 };
@@ -454,7 +528,7 @@
     ctx.translate(px, py);
     ctx.rotate(-pitch);
     ctx.scale(ppm, -ppm); // artık 1 birim = 1 metre, y yukarı
-    const body = isGhost ? '#ffffff' : '#c8361f', dark = isGhost ? '#ffffff' : '#2a1a12';
+    const body = isGhost ? (tint || '#ffffff') : paintCol(), dark = isGhost ? '#ffffff' : '#2a1a12';
     // şasi
     ctx.fillStyle = dark; ctx.fillRect(-0.4, 0.55, WB + 0.4, 0.25);
     // motor kaputu

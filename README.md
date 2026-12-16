@@ -10,6 +10,9 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 - Römorktaki ağırlık kutusu ilerledikçe öne kayar, çekiş zorlaşır. **100 m tam çekiş.**
 - Kazandığın paralarla garajda Motor, Lastik, Ön ağırlık ve Soğutma alırsın.
 - Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** karşı yarışırsın.
+- **Kızıl Tepe Ligi:** 8 yapay zekâ rakip sırayla gelir. Rakibin hayaletini geçersen lig ödülünü alır, sıradakine geçersin. İkiniz de tam çekerseniz hızlı olan kazanır. Rakiplerin traktörleri de giderek güçlenir; garajı geliştirmen gerekir.
+- **Boya:** Paralarınla traktörünü yeşil, mavi, turuncu ya da siyaha boyayabilirsin.
+- İpucu: Isı çubuğu yarıyı geçince gazı kısa kısa bırakıp basmak motoru soğuk tutar.
 
 ## Android telefonda test
 
@@ -30,7 +33,8 @@ Her `main` dalına yükleme yapıldığında APK ve AAB yeniden derlenir (**Acti
 |---|---|
 | `www/index.html` | Oyun sayfası ve arayüz |
 | `www/game.js` | Çizim, ses, garaj, hayalet kaydı |
-| `www/physics.js` | Traktör fiziği (gaz, patinaj, ısı, şaha kalkma) |
+| `www/physics.js` | Traktör fiziği (gaz, patinaj, ısı, şaha kalkma), lig rakipleri ve yapay zekâ sürücü |
+| `test/physics.test.js` | Fizik ve lig dengesi testleri (`npm test`) |
 | `www/online.js` | Çevrimiçi rekor tablosu için yer tutucu (sonra Firebase) |
 | `capacitor.config.json` | Android uygulama ayarları (`com.redhillfriends.traktorcekisme`) |
 | `.github/workflows/android.yml` | Debug APK + imzasız AAB derlemesi |
@@ -47,5 +51,6 @@ Her `main` dalına yükleme yapıldığında APK ve AAB yeniden derlenir (**Acti
 
 ```bash
 npm run serve      # http://localhost:8080
+npm test           # fizik ve lig dengesi testleri
 npm install && npx cap add android && npx cap open android   # Android Studio ile
 ```

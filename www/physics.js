@@ -80,7 +80,46 @@
     return Math.round(dist * load.mult + (full ? 50 * load.mult : 0));
   }
 
-  const api = { TRACK, LOADS, UPGRADES, stats, newRun, step, coins };
+  // Yapay zekâ sürücü: ısı/şaha kalkma eşiğinde gazı bırakır, soğuyunca yine basar.
+  // ai: { h: bırakma ısısı, p: bırakma eğimi, r: yeniden basma ısısı }
+  // Döner: { rec: [[x, pitch], ...] (0.1 sn aralıkla, hayalet biçimi), x, t, state }
+  function botRun(lv, load, ai) {
+    const st = stats(lv), r = newRun(), DT = 1 / 120;
+    const rec = [[0, 0]];
+    let hold = true, acc = 0;
+    while (r.state === 'run') {
+      if (hold && (r.heat > ai.h || r.pitch > ai.p)) hold = false;
+      else if (!hold && r.heat < ai.r && r.pitch < ai.p * 0.5) hold = true;
+      step(r, hold, DT, st, load);
+      acc += DT;
+      if (acc >= 0.1 - 1e-9) { acc -= 0.1; rec.push([+r.x.toFixed(2), +r.pitch.toFixed(3)]); }
+    }
+    rec.push([+r.x.toFixed(2), +r.pitch.toFixed(3)]);
+    return { rec, x: r.x, t: r.t, state: r.state };
+  }
+
+  // Lig rakipleri (kurgusal). lv: garaj seviyeleri [motor, lastik, ön ağırlık, soğutma]
+  const RIVALS = [
+    { name: 'Köylü Hasan', color: '#3f8f3a', lv: [1, 1, 1, 1], load: 0, ai: { h: 65, p: 0.3, r: 40 }, prize: 60 },
+    { name: 'Ayşe Abla', color: '#2f6fc0', lv: [2, 1, 2, 1], load: 0, ai: { h: 40, p: 0.4, r: 30 }, prize: 90 },
+    { name: 'Çamurcu Rıza', color: '#8a5a2b', lv: [2, 2, 2, 2], load: 1, ai: { h: 45, p: 0.55, r: 35 }, prize: 130 },
+    { name: 'Kara Mehmet', color: '#4a4a4a', lv: [3, 3, 2, 3], load: 1, ai: { h: 85, p: 0.65, r: 84.5 }, prize: 180 },
+    { name: 'Fırtına Elif', color: '#8a4fd1', lv: [3, 3, 3, 3], load: 2, ai: { h: 80, p: 0.7, r: 79.5 }, prize: 240 },
+    { name: 'Demir Yusuf', color: '#7a8a99', lv: [4, 4, 4, 4], load: 1, ai: { h: 60, p: 0.65, r: 59.5 }, prize: 320 },
+    { name: 'Usta Zeynep', color: '#e08a1e', lv: [4, 5, 4, 5], load: 2, ai: { h: 95, p: 0.65, r: 94.5 }, prize: 420 },
+    { name: 'Kızıl Tepe Şampiyonu', color: '#ffc53d', lv: [5, 5, 5, 5], load: 2, ai: { h: 95, p: 0.5, r: 85 }, prize: 600 },
+  ];
+  function rivalLv(rv) { return { motor: rv.lv[0], lastik: rv.lv[1], agirlik: rv.lv[2], sogutma: rv.lv[3] }; }
+
+  // Kim kazandı? İkisi de tam çektiyse süre, yoksa mesafe belirler.
+  function beats(a, b) {
+    const af = a.state === 'full', bf = b.state === 'full';
+    if (af && bf) return a.t < b.t;
+    if (af !== bf) return af;
+    return a.x > b.x;
+  }
+
+  const api = { TRACK, LOADS, UPGRADES, RIVALS, stats, newRun, step, coins, botRun, rivalLv, beats };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Phys = api;
 })(this);

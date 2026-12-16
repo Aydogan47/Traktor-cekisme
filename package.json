@@ -1,9 +1,10 @@
 {
   "name": "traktor-cekisme",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Traktör Çekişme — Red Hill Friends mobil oyunu",
   "scripts": {
+    "test": "node --test test/*.test.js",
     "serve": "npx http-server www -p 8080",
     "android:add": "npx cap add android",
     "android:sync": "npx cap sync android"
