@@ -1,0 +1,8 @@
+{
+  "appId": "com.redhillfriends.traktorcekisme",
+  "appName": "Traktör Çekişme",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#ffe7bd"
+  }
+}

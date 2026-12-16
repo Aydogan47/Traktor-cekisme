@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#b8321f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Traktör Çekişme</title>
+<style>
+  :root { --red:#c8361f; --dark:#2a1a12; --cream:#fff3dc; --mud:#5b3a22; --gold:#ffc53d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#7cc4e8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--dark); touch-action:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .layer { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; padding:max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+  .layer.on { display:flex; }
+  #garage { background:linear-gradient(#ffe7bd, #f6c98a); overflow-y:auto; touch-action:pan-y; justify-content:flex-start; gap:10px; }
+  h1 { margin:6px 0 0; font-size:34px; line-height:1; color:var(--red); letter-spacing:1px; text-align:center; text-shadow:0 3px 0 var(--dark); font-weight:900; }
+  .brand { font-size:12px; font-weight:700; letter-spacing:3px; opacity:.7; margin-top:-4px; }
+  .row { display:flex; gap:8px; width:100%; max-width:440px; }
+  .card { background:var(--cream); border:3px solid var(--dark); border-radius:14px; padding:10px; width:100%; max-width:440px; box-shadow:0 4px 0 var(--dark); }
+  .coins { font-weight:900; font-size:20px; display:flex; justify-content:space-between; align-items:center; }
+  .upg { display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; padding:6px 0; border-bottom:2px dashed #d9b98a; }
+  .upg:last-child { border-bottom:0; }
+  .upg b { font-size:16px; } .upg small { opacity:.7; font-size:12px; }
+  .pips { display:flex; gap:3px; margin-top:3px; } .pip { width:18px; height:8px; border-radius:3px; background:#d9c4a3; border:1px solid var(--dark); } .pip.f { background:var(--red); }
+  button { font:inherit; font-weight:800; border:3px solid var(--dark); border-radius:12px; background:var(--gold); color:var(--dark); padding:8px 12px; box-shadow:0 3px 0 var(--dark); cursor:pointer; }
+  button:active { transform:translateY(3px); box-shadow:none; }
+  button:disabled { background:#cdbfa8; opacity:.75; }
+  .loadbtn { flex:1; padding:10px 4px; background:#f1e2c6; font-size:15px; line-height:1.15; }
+  .loadbtn.sel { background:var(--red); color:#fff; }
+  .loadbtn small { display:block; font-weight:600; font-size:11px; }
+  .go { width:100%; max-width:440px; font-size:24px; padding:14px; background:var(--red); color:#fff; letter-spacing:1px; }
+  .sec { font-weight:900; font-size:13px; letter-spacing:2px; opacity:.65; margin-bottom:4px; }
+  ol { margin:4px 0 0; padding-left:22px; font-size:14px; } li { margin:2px 0; }
+  .tip { font-size:12.5px; opacity:.8; text-align:center; max-width:440px; line-height:1.35; }
+  #hud { pointer-events:none; justify-content:space-between; }
+  .top { width:100%; max-width:480px; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #dist { font-size:46px; font-weight:900; color:#fff; text-shadow:0 3px 0 var(--dark), 0 0 8px rgba(0,0,0,.35); line-height:1; }
+  #ghostInfo { font-size:13px; font-weight:800; color:#fff; text-shadow:0 2px 0 var(--dark); min-height:16px; }
+  .bar { width:70%; height:14px; border:3px solid var(--dark); border-radius:8px; background:#fff8; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#5fc85a,#ffc53d 60%,#e5301b); }
+  .barlbl { font-size:11px; font-weight:900; color:#fff; text-shadow:0 2px 0 var(--dark); letter-spacing:2px; margin-bottom:-4px; }
+  #warn { font-size:22px; font-weight:900; color:var(--gold); text-shadow:0 3px 0 var(--dark); min-height:28px; }
+  #gas { pointer-events:auto; width:150px; height:150px; border-radius:50%; font-size:30px; background:radial-gradient(circle at 40% 35%, #ff6a4b, var(--red)); color:#fff; border:5px solid var(--dark); box-shadow:0 7px 0 var(--dark); touch-action:none; margin-bottom:10px; }
+  #gas.on { transform:translateY(6px); box-shadow:0 1px 0 var(--dark); background:radial-gradient(circle at 40% 35%, #ff8f6b, #e2401f); }
+  #count { position:fixed; inset:0; display:none; align-items:center; justify-content:center; font-size:110px; font-weight:900; color:#fff; text-shadow:0 6px 0 var(--dark); pointer-events:none; }
+  #result { background:rgba(42,26,18,.55); justify-content:center; }
+  #result .card { text-align:center; }
+  #resTitle { font-size:28px; font-weight:900; color:var(--red); }
+  #resDist { font-size:52px; font-weight:900; line-height:1.1; }
+  #resInfo { font-size:15px; margin:4px 0 12px; line-height:1.4; }
+  .iconbtn { padding:6px 10px; font-size:14px; background:#f1e2c6; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="garage" class="layer on">
+  <h1>TRAKTÖR<br>ÇEKİŞME</h1>
+  <div class="brand">RED HILL FRIENDS</div>
+  <div class="card coins"><span>🪙 <span id="coinTxt">0</span></span><button class="iconbtn" id="sndBtn">🔊 Ses</button></div>
+  <div class="card"><div class="sec">GARAJ</div><div id="upgs"></div></div>
+  <div class="card"><div class="sec">RÖMORK YÜKÜ</div><div class="row" id="loads"></div></div>
+  <button class="go" id="goBtn">ÇEKİŞE BAŞLA</button>
+  <div class="tip">GAZ'a basılı tut. Motor ısınırsa patlar, fazla gazda traktör şaha kalkıp devrilir. Bırak, nefes aldır, yine bas. 100 metre tam çekiş!</div>
+  <div class="card"><div class="sec">REKORLARIN (BU TELEFON)</div><ol id="topList"></ol></div>
+</div>
+
+<div id="hud" class="layer">
+  <div class="top">
+    <div id="dist">0.0 m</div>
+    <div id="ghostInfo"></div>
+    <div class="barlbl">MOTOR ISISI</div>
+    <div class="bar"><i id="heatBar"></i></div>
+    <div id="warn"></div>
+  </div>
+  <button id="gas">GAZ</button>
+</div>
+
+<div id="count"></div>
+
+<div id="result" class="layer">
+  <div class="card">
+    <div id="resTitle"></div>
+    <div id="resDist"></div>
+    <div id="resInfo"></div>
+    <div class="row"><button style="flex:1" id="againBtn">TEKRAR</button><button style="flex:1" class="iconbtn" id="garBtn">GARAJ</button></div>
+  </div>
+</div>
+
+<script src="physics.js"></script>
+<script src="online.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
