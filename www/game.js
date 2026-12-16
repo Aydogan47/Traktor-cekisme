@@ -117,7 +117,9 @@
   let viewTr = save.tr; // garajda bakılan traktör
   const MENUS = ['home', 'garage', 'league', 'records'];
   const isMenu = () => MENUS.includes(mode);
+  let drawPaint = null; // VS modunda oyuncu rengi
   const paintFor = (i) => {
+    if (drawPaint) return drawPaint;
     if (save.paint === 'fabrika') return TRACTORS[i].color;
     return (PAINTS.find((p) => p.id === save.paint) || PAINTS[0]).col || TRACTORS[i].color;
   };
@@ -131,13 +133,13 @@
   const unlock = () => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); };
 
   // ---------- ekranlar ----------
-  const LAYERS = ['home', 'garage', 'league', 'records', 'hud', 'result'];
+  const LAYERS = ['home', 'garage', 'league', 'records', 'hud', 'vshud', 'result'];
   function show(id) {
     for (const l of LAYERS) $(l).classList.toggle('on', l === id);
     $('pause').classList.remove('on'); paused = false;
   }
   function goMenu(m) {
-    mode = m; run = null; rival = null; ghost = null; parts = []; mudCoat = 0; flipA = 0;
+    mode = m; run = null; rival = null; ghost = null; parts = []; mudCoat = 0; flipA = 0; vsQuit();
     hold = false; gas.classList.remove('on'); $('count').style.display = 'none';
     engineSound(false, 0, 0, 0);
     show(m); render();
@@ -164,6 +166,7 @@
     $('hGarage').textContent = next < 0 ? 'Bütün traktörler senin' : `Sıradaki: ${TRACTORS[next].name} · 🪙 ${fmt(TRACTORS[next].cost)}`;
   }
   $('startBtn').onclick = () => { unlock(); startPull('free'); };
+  $('homeVs').onclick = () => { unlock(); startPull('vs'); };
   $('homeLeague').onclick = () => { blip(440, 0.06); goMenu('league'); };
   $('homeGarage').onclick = () => { blip(440, 0.06); viewTr = save.tr; goMenu('garage'); };
   $('homeRec').onclick = () => { blip(440, 0.06); goMenu('records'); };
@@ -303,14 +306,15 @@
 
   // ---------- duraklatma ----------
   function pause() {
-    if (paused || !(mode === 'count' || mode === 'pull' || mode === 'anim')) return;
-    paused = true; hold = false; gas.classList.remove('on');
+    if (paused || !(mode === 'count' || mode === 'pull' || mode === 'anim' || mode === 'vscount' || mode === 'vs')) return;
+    paused = true; hold = false; gas.classList.remove('on'); vsRelease();
     engineSound(false, 0, 0, 0);
     $('pSnd').textContent = save.sound ? '🔊 Ses açık' : '🔇 Ses kapalı';
     $('pause').classList.add('on');
   }
   function resume() { if (!paused) return; paused = false; $('pause').classList.remove('on'); last = performance.now(); unlock(); }
   $('pauseBtn').onclick = (e) => { e.preventDefault(); pause(); };
+  $('vsPause').onclick = (e) => { e.preventDefault(); pause(); };
   $('resumeBtn').onclick = resume;
   $('restartBtn').onclick = () => { $('pause').classList.remove('on'); paused = false; startPull(kind); };
   $('pGarage').onclick = () => { viewTr = save.tr; goMenu('garage'); };
@@ -325,6 +329,8 @@
   }
 
   function startPull(k) {
+    if (k === 'vs') return startVs();
+    vsQuit();
     kind = k || 'free';
     rival = null; ghostCol = null;
     let li = loadIdx;
@@ -353,10 +359,14 @@
   gas.addEventListener('pointerleave', release);
   gas.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('keydown', (e) => {
+    if (vs && (mode === 'vs' || mode === 'vscount') && !paused) {
+      if (e.code === 'KeyA') vsHold(0, true);
+      if (e.code === 'KeyL') vsHold(1, true);
+    }
     if (e.code === 'Space' && !paused && (mode === 'pull' || mode === 'count')) { e.preventDefault(); hold = true; gas.classList.add('on'); }
     if (e.code === 'Escape' || e.code === 'KeyP') { if (paused) resume(); else pause(); }
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); if (e.code === 'KeyA') vsHold(0, false); if (e.code === 'KeyL') vsHold(1, false); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); engineSound(false, 0, 0, 0); pause(); } });
 
   // ---------- parçacıklar ----------
@@ -369,11 +379,12 @@
   function frame(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!paused) update(dt);
-    draw(paused ? 0 : dt);
+    if (vsOn()) drawVs(paused ? 0 : dt); else draw(paused ? 0 : dt);
     requestAnimationFrame(frame);
   }
 
   function update(dt) {
+    if (vsOn()) return vsUpdate(dt);
     if (isMenu() && Math.random() < 0.12) {
       // menüde rölantide bekleyen traktörün egzozu
       const ex = exhaustPos();
@@ -433,6 +444,10 @@
       }
       if (animT <= 0) showResult();
     }
+    stepParts(dt);
+  }
+
+  function stepParts(dt) {
     // parçacık fiziği
     for (const p of parts) {
       p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.grow * dt;
@@ -507,6 +522,7 @@
       flip: 'Şaha kalkınca gazı bırak. Garajda Ön ağırlık al.',
       blow: 'Isı çubuğu kızarınca gazı bırak. Soğutma işe yarar.',
     };
+    $('garBtn').style.display = ''; $('resTitle').style.color = '';
     $('resTitle').textContent = titles[run.state];
     $('resDist').textContent = d.toFixed(1) + ' m';
     $('resInfo').innerHTML = leagueTxt + `${isBest ? '<b>YENİ REKOR!</b> Hayaletin kaydedildi.<br>' : `Rekorun: ${prev.toFixed(1)} m<br>`}+${earned} 🪙 · ${load.name} yük · Toplam 🪙 ${fmt(save.coins)}<br>${canBuy()}<small>${tips[run.state]}</small>`;
@@ -591,7 +607,7 @@
     }
     // rekor bayrağı
     const best = save.best[LOADS[curLoad].id];
-    if (best && !isMenu() && !rival) {
+    if (best && !isMenu() && !rival && !vs) {
       const bx = sx(best);
       ctx.fillStyle = '#2a1a12'; ctx.fillRect(bx - 1.5, groundY - ppm * 2.4, 3, ppm * 2.4);
       ctx.fillStyle = '#e5301b'; ctx.beginPath(); ctx.moveTo(bx, groundY - ppm * 2.4); ctx.lineTo(bx + ppm * 0.9, groundY - ppm * 2.15); ctx.lineTo(bx, groundY - ppm * 1.9); ctx.fill();
@@ -657,7 +673,7 @@
       const id = Math.floor((i * 16 + off) / 16);
       const x = id * 16 - off;
       const h = Math.abs(Math.sin(id * 7.13));
-      const bob = mode === 'anim' && run && run.state === 'full' ? Math.abs(Math.sin(performance.now() / 120 + id)) * 6 : 0;
+      const bob = (mode === 'anim' || vs) && run && run.state === 'full' ? Math.abs(Math.sin(performance.now() / 120 + id)) * 6 : 0;
       ctx.fillStyle = cols[id % cols.length < 0 ? 0 : Math.abs(id) % cols.length];
       ctx.fillRect(x + 2, y - 12 - h * 8 - bob, 10, 14);
       ctx.fillStyle = '#f2c79b'; ctx.beginPath(); ctx.arc(x + 7, y - 16 - h * 8 - bob, 5, 0, 7); ctx.fill();
@@ -980,6 +996,201 @@
       ctx.fillStyle = `rgba(92,58,28,${(mudCoat - 0.3) * 0.8})`; ctx.fillRect(cx - rim, cy - rim, 2 * rim, rim * 0.7);
       ctx.restore();
     }
+  }
+
+  // ---------- 2 kişilik VS (tek telefon) ----------
+  // İki arkadaş aynı yükü, aynı traktörle çeker. Süre bitene kadar
+  // her çekişin puanı toplanır; en çok puanı toplayan kazanır.
+  const VS_TIME = 60;
+  const VS_COL = ['#c8361f', '#2f6fc0'];
+  const VS_NAME = ['KIRMIZI', 'MAVİ'];
+  const VS_TOP = 64, VS_PAD = 178; // üst süre şeridi ve alttaki gaz düğmeleri için yer
+  let vs = null;
+  const vsBtn = [$('gas1'), $('gas2')];
+  const vsOn = () => !!vs && (mode === 'vscount' || mode === 'vs' || (mode === 'result' && kind === 'vs'));
+  const vsPlayer = (i) => ({ i, run: newRun(), hold: false, score: 0, pulls: 0, best: 0, full: 0, wait: 0, msg: '', msgT: 0, acc: 0,
+    wheelA: 0, frontA: 0, mudCoat: 0, flipA: 0, flipV: 0, parts: [], camX: -1, shake: 0, flash: 0 });
+  // oyuncunun durumunu çizim ve fizik değişkenlerine yükle / geri al
+  function vsIn(p) { run = p.run; wheelA = p.wheelA; frontA = p.frontA; mudCoat = p.mudCoat; flipA = p.flipA; flipV = p.flipV; parts = p.parts; camX = p.camX; shake = p.shake; flash = p.flash; drawPaint = VS_COL[p.i]; }
+  function vsOut(p) { p.run = run; p.wheelA = wheelA; p.frontA = frontA; p.mudCoat = mudCoat; p.flipA = flipA; p.flipV = flipV; p.parts = parts; p.camX = camX; p.shake = shake; p.flash = flash; drawPaint = null; }
+  function vsHold(i, on) {
+    if (!vs) return;
+    if (on && (paused || !(mode === 'vs' || mode === 'vscount'))) return;
+    vs.P[i].hold = on; vsBtn[i].classList.toggle('on', on);
+  }
+  function vsRelease() { if (vs) { vsHold(0, false); vsHold(1, false); } }
+  function vsQuit() {
+    if (!vs) return;
+    vsRelease(); vs = null; drawPaint = null;
+    run = null; parts = []; mudCoat = 0; flipA = 0; flipV = 0; shake = 0; flash = 0;
+  }
+  vsBtn.forEach((b, i) => {
+    const on = (e) => { e.preventDefault(); unlock(); vsHold(i, true); };
+    const off = (e) => { e.preventDefault(); vsHold(i, false); };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointercancel', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+
+  function startVs() {
+    vsQuit();
+    kind = 'vs'; rival = null; ghost = null; ghostCol = null;
+    st = stats(save.lv, save.tr); load = LOADS[loadIdx]; curLoad = loadIdx;
+    vs = { t: VS_TIME, P: [vsPlayer(0), vsPlayer(1)], tick: 0 };
+    run = null; parts = []; hold = false; gas.classList.remove('on');
+    countT = 3; mode = 'vscount'; show('vshud');
+    $('vsTime').textContent = VS_TIME;
+    $('count').style.display = 'flex'; $('count').textContent = '3'; blip(440);
+  }
+
+  function vsEndPull(p) {
+    const s = run.state, d = run.x, full = s === 'full';
+    let pts = Math.round(d * 10) + (full ? 250 : 0);
+    if (s === 'flip' || s === 'blow') pts = Math.round(pts / 2);
+    p.score += pts; p.pulls++; p.best = Math.max(p.best, d); if (full) p.full++;
+    p.msg = { full: 'TAM ÇEKİŞ!', stop: 'Durdu', flip: 'Devrildi!', blow: 'Motor patladı!' }[s] + ' +' + pts;
+    p.msgT = 1.8;
+    if (s === 'blow') { boom(0.7, 0.5); shake = 0.8; flash = 1; buzz(120); }
+    if (s === 'flip') { boom(0.4, 0.4); shake = 0.5; buzz(120); flipV = 1.5; flipA = 0; }
+    if (full) { blip(523, 0.12); setTimeout(() => blip(784, 0.2), 120); }
+    p.wait = s === 'stop' ? 0.9 : 1.6;
+  }
+
+  function vsUpdate(dt) {
+    if (mode === 'vscount') {
+      const prev = Math.ceil(countT);
+      countT -= dt;
+      const c = Math.ceil(countT);
+      if (c !== prev && c > 0) { $('count').textContent = c; blip(440); }
+      if (countT <= 0) { $('count').textContent = 'ÇEK!'; blip(880, 0.25); setTimeout(() => { $('count').style.display = 'none'; }, 500); mode = 'vs'; }
+      engineSound(true, vs.P[0].hold || vs.P[1].hold ? 0.5 : 0.1, 0, 0);
+    }
+    const live = mode === 'vs';
+    if (live) {
+      vs.t = Math.max(0, vs.t - dt);
+      const sec = Math.ceil(vs.t);
+      if (sec !== vs.tick) { vs.tick = sec; if (sec <= 5 && sec > 0) blip(660, 0.08); }
+      $('vsTime').textContent = sec;
+      $('vsTime').classList.toggle('hot', sec <= 10);
+    }
+    let eth = 0.1, ev = 0, es = 0;
+    for (const p of vs.P) {
+      vsIn(p);
+      if (live && run.state === 'run') {
+        p.acc += dt;
+        while (p.acc >= DT && run.state === 'run') { step(run, p.hold, DT, st, load); p.acc -= DT; }
+        mudCoat = Math.min(1, mudCoat + (run.slip * 0.5 + run.v * 0.012) * dt);
+        if (Math.random() < 0.2 + run.thr * 0.6) {
+          const c = Math.round(200 - (0.25 + run.thr * 0.6) * 170);
+          const ex = exhaustPos();
+          puff(ex.x, ex.y, -0.4 - run.v * 0.5 + Math.random() * 0.4, 1.2 + Math.random() * 0.8, 0.12 + run.thr * 0.1, `rgba(${c},${c},${c},`, 1.4, 0.5 + run.thr * 0.6);
+        }
+        if (run.slip > 0.02 || run.v > 1.5) {
+          const n = run.slip > 0.02 ? 2 : 1;
+          for (let k = 0; k < n; k++) chunk(run.x - 0.6, 0.15, -2 - Math.random() * 3 - run.slip * 4, 2 + Math.random() * 3);
+        }
+        if (run.thr > eth) { eth = run.thr; ev = run.v; es = run.slip; }
+        if (run.state !== 'run') vsEndPull(p);
+      } else if (run.state !== 'run') {
+        p.wait -= dt;
+        if (run.state === 'flip') { flipV += 6 * dt; flipA = Math.min(Math.PI * 0.92 - run.pitch, flipA + flipV * dt); }
+        if (run.state === 'blow' && Math.random() < 0.6) {
+          const ex = exhaustPos();
+          puff(ex.x - 0.6, ex.y - 0.4, Math.random() - 0.5, 1 + Math.random(), 0.35, 'rgba(40,40,40,', 2.2, 1.2);
+        }
+        if (run.state === 'full' && Math.random() < 0.5) {
+          const cols = ['#ffc53d', VS_COL[p.i], '#5fc85a', '#fff'];
+          parts.push({ x: run.x + (Math.random() - 0.5) * 8, y: 6, vx: (Math.random() - 0.5) * 2, vy: -1, r: 0.09, col: cols[(Math.random() * 4) | 0], life: 2.5, max: 2.5, grow: 0, g: 1.5, conf: true });
+        }
+        if (live && p.wait <= 0) {
+          // yeni çekiş: traktör başa döner
+          run = newRun(); p.acc = 0; flipA = flipV = 0; mudCoat = 0; camX = -1;
+        }
+      } else if (Math.random() < 0.08) {
+        const ex = exhaustPos();
+        puff(ex.x, ex.y, -0.2 + Math.random() * 0.2, 0.8 + Math.random() * 0.4, 0.1, 'rgba(120,120,120,', 1.6, 0.4);
+      }
+      if (p.msgT > 0) p.msgT -= dt;
+      stepParts(dt);
+      vsOut(p);
+    }
+    if (live) engineSound(true, eth, ev, es);
+    if (live && vs.t <= 0) vsFinish();
+  }
+
+  function vsFinish() {
+    vsRelease();
+    for (const p of vs.P) {
+      // süre bittiğinde çekişi süren oyuncunun o ana kadarki mesafesi sayılır
+      if (p.run.state === 'run') {
+        const pts = Math.round(p.run.x * 10);
+        p.score += pts; p.pulls++; p.best = Math.max(p.best, p.run.x);
+        p.run.state = 'stop'; p.msg = 'Süre bitti +' + pts; p.msgT = 3;
+      }
+    }
+    mode = 'result'; engineSound(false, 0, 0, 0);
+    blip(523, 0.15); setTimeout(() => blip(659, 0.15), 150); setTimeout(() => blip(784, 0.35), 300); buzz([60, 60, 60]);
+    const [a, b] = vs.P;
+    const w = a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
+    $('resTitle').textContent = w < 0 ? 'BERABERE! 🤝' : `${VS_NAME[w]} KAZANDI! 🏆`;
+    $('resTitle').style.color = w < 0 ? '' : VS_COL[w];
+    $('resDist').innerHTML = `<span style="color:${VS_COL[0]}">${fmt(a.score)}</span> - <span style="color:${VS_COL[1]}">${fmt(b.score)}</span>`;
+    const line = (p) => `<b style="color:${VS_COL[p.i]}">${p.i ? '🔵 Mavi' : '🔴 Kırmızı'}</b>: ${p.pulls} çekiş, en iyisi ${p.best.toFixed(1)} m${p.full ? `, ${p.full} tam çekiş` : ''}`;
+    $('resInfo').innerHTML = `${line(a)}<br>${line(b)}<br><small>${load.name} yük · ${VS_TIME} saniye. Her metre 10 puan, tam çekiş +250. Devrilirsen ya da motoru patlatırsan o çekişin puanı yarıya iner.</small>`;
+    $('garBtn').style.display = 'none';
+    show('result');
+  }
+
+  function drawVs(dt) {
+    const sH = H;
+    const L = Math.max(120, (sH - VS_TOP - VS_PAD) / 2);
+    ctx.fillStyle = '#3a2416'; ctx.fillRect(0, 0, W, sH);
+    for (const p of vs.P) {
+      const y0 = VS_TOP + p.i * L;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, y0, W, L); ctx.clip();
+      ctx.translate(0, y0);
+      H = L; vsIn(p);
+      try { draw(dt); laneHud(p, L); } finally { vsOut(p); H = sH; }
+      ctx.restore();
+    }
+    // şerit ayırıcı
+    ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, VS_TOP + L - 2, W, 4);
+    ctx.fillStyle = '#ffc53d'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center';
+  }
+
+  function laneHud(p, L) {
+    const col = VS_COL[p.i];
+    ctx.textAlign = 'left'; ctx.font = '900 15px system-ui';
+    const tag = `${VS_NAME[p.i]} · ${fmt(p.score)} puan`;
+    const tw = ctx.measureText(tag).width + 18;
+    ctx.fillStyle = '#2a1a12'; rr(8, 10, tw + 4, 30, 9);
+    ctx.fillStyle = col; rr(10, 8, tw, 30, 9);
+    ctx.fillStyle = '#fff'; ctx.fillText(tag, 19, 29);
+    // ısı çubuğu
+    const bw = Math.min(120, W * 0.3), by = 46;
+    ctx.fillStyle = '#2a1a12'; rr(10, by, bw, 12, 5);
+    const h = Math.min(100, run.heat) / 100;
+    ctx.fillStyle = h > 0.8 ? '#e5301b' : h > 0.55 ? '#ffc53d' : '#5fc85a';
+    if (h > 0.01) rr(12, by + 2, (bw - 4) * h, 8, 3);
+    ctx.font = '900 10px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('ISI', bw + 16, by + 10);
+    // mesafe
+    ctx.textAlign = 'right'; ctx.font = '900 22px system-ui';
+    ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12';
+    const dtx = run.x.toFixed(1) + ' m';
+    ctx.strokeText(dtx, W - 12, 31); ctx.fillStyle = '#fff'; ctx.fillText(dtx, W - 12, 31);
+    // uyarı / çekiş sonucu
+    let msg = '', mcol = '#ffc53d';
+    if (p.msgT > 0) { msg = p.msg; mcol = '#fff'; }
+    else if (run.state === 'run' && mode === 'vs') msg = run.heat > 80 ? 'MOTOR KIZIYOR!' : run.pitch > 0.55 ? 'ŞAHA KALKIYOR!' : '';
+    if (msg) {
+      ctx.textAlign = 'center'; ctx.font = `900 ${Math.round(Math.min(26, W / 14))}px system-ui`;
+      ctx.lineWidth = 5; ctx.strokeText(msg, W / 2, L * 0.36);
+      ctx.fillStyle = mcol; ctx.fillText(msg, W / 2, L * 0.36);
+    }
+    ctx.textAlign = 'left';
   }
 
   goMenu('home');

@@ -11,6 +11,14 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 - Kazandığın paralarla garajda Motor, Lastik, Ön ağırlık ve Soğutma alırsın.
 - Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** karşı yarışırsın.
 
+### 2 kişilik VS (tek telefon)
+
+- Ana sayfada **⚔️ 2 KİŞİ VS**. Ekranda iki şerit, altta iki gaz düğmesi: solda Kırmızı, sağda Mavi.
+- İki arkadaş aynı traktörle, ana sayfada seçili yükü çeker. Süre 60 saniye.
+- Her çekiş bitince traktör başa döner, puan toplanmaya devam eder.
+- Puan: her metre 10, tam çekiş +250. Devrilir ya da motoru patlatırsan o çekişin puanı yarıya iner.
+- Süre bitince en çok puanı toplayan kazanır. Bilgisayarda A ve L tuşlarıyla da oynanır.
+
 ## Android telefonda test
 
 ### 1. Tarayıcıdan (en hızlısı)

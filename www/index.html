@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Traktör Çekişme</title>
-<meta name="claude:search" content="Mobil tarayıcı oyunu: kırmızı bir traktörle çamurda yüklü kızağı çekip en uzağa gitmeye çalışılan traktör çekişme (tractor pull) oyunu. Gaz düğmesine basılı tutulur, motor ısısı ve şaha kalkma kollanır. Ana sayfada başlat, lig, garaj ve rekorlar; oyun duraklatılabilir. Garajda altınla açılan 10 farklı traktör, parça yükseltmeleri ve boya, beş yük seçeneği, yapay zekâ rakipli lig ve kendi rekoruna karşı hayalet yarışı var.">
+<meta name="claude:search" content="Mobil tarayıcı oyunu: kırmızı bir traktörle çamurda yüklü kızağı çekip en uzağa gitmeye çalışılan traktör çekişme (tractor pull) oyunu. Gaz düğmesine basılı tutulur, motor ısısı ve şaha kalkma kollanır. Ana sayfada başlat, lig, garaj ve rekorlar; oyun duraklatılabilir. Garajda altınla açılan 10 farklı traktör, parça yükseltmeleri ve boya, beş yük seçeneği, yapay zekâ rakipli lig kendi rekoruna karşı hayalet yarışı ve tek telefonda iki arkadaşın yan yana yarıştığı 60 saniyelik 2 kişilik VS modu var.">
 <style>
   :root { --red:#c8361f; --dark:#2a1a12; --cream:#fff3dc; --mud:#5b3a22; --gold:#ffc53d; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -89,7 +89,16 @@
   .ladder2 li.won span { background:#5fc85a; } .ladder2 li.cur span { background:var(--gold); } .ladder2 li.cur { color:var(--red); }
   .recrow { display:flex; justify-content:space-between; padding:6px 0; border-bottom:2px dashed #d9b98a; font-weight:700; }
   .recrow:last-child { border-bottom:0; } .recrow small { opacity:.65; font-size:12px; }
-  #pauseBtn { position:absolute; left:max(12px, env(safe-area-inset-left)); top:max(12px, env(safe-area-inset-top)); pointer-events:auto; width:50px; height:50px; padding:0; font-size:18px; background:var(--cream); z-index:3; }
+  #vshud { pointer-events:none; justify-content:space-between; }
+  #vsTime { font-size:38px; font-weight:900; color:#fff; line-height:1; margin-top:2px; text-shadow:0 3px 0 var(--dark); }
+  #vsTime.hot { color:var(--gold); }
+  .vspads { width:100%; max-width:560px; display:flex; justify-content:space-between; padding:0 6px; }
+  .vsgas { pointer-events:auto; width:136px; height:136px; border-radius:50%; font-size:28px; line-height:1; color:#fff; border:5px solid var(--dark); box-shadow:0 7px 0 var(--dark); touch-action:none; margin-bottom:8px; background:radial-gradient(circle at 40% 35%, #ff6a4b, #c8361f); }
+  .vsgas small { display:block; font-size:12px; letter-spacing:1px; margin-top:4px; }
+  .vsgas.p2 { background:radial-gradient(circle at 40% 35%, #6aa8ff, #2f6fc0); }
+  .vsgas.on { transform:translateY(6px); box-shadow:0 1px 0 var(--dark); filter:brightness(1.15); }
+  .vsbtn { background:linear-gradient(90deg, #e0583f 50%, #4f8ad6 50%); color:#fff; text-shadow:0 2px 0 var(--dark); }
+  #pauseBtn, #vsPause { position:absolute; left:max(12px, env(safe-area-inset-left)); top:max(12px, env(safe-area-inset-top)); pointer-events:auto; width:50px; height:50px; padding:0; font-size:18px; background:var(--cream); z-index:3; }
   .menu-card { display:flex; flex-direction:column; gap:10px; text-align:center; max-width:320px; }
   .menu-card button { width:100%; font-size:18px; padding:11px; }
   .menu-card .go { font-size:22px; }
@@ -124,6 +133,7 @@
       <button class="big2" id="homeLeague">🏁 LİG<small id="hLeague"></small></button>
       <button class="big2" id="homeGarage">🔧 GARAJ<small id="hGarage"></small></button>
     </div>
+    <button class="big2 wide vsbtn" id="homeVs">⚔️ 2 KİŞİ VS<small>Tek telefonda iki arkadaş · 60 saniye</small></button>
     <button class="big2 wide" id="homeRec">🏆 EN YÜKSEK REKORLAR</button>
   </div>
 </div>
@@ -169,6 +179,12 @@
     <div id="warn"></div>
   </div>
   <button id="gas">GAZ</button>
+</div>
+
+<div id="vshud" class="layer">
+  <button id="vsPause" aria-label="Duraklat">❚❚</button>
+  <div id="vsTime">60</div>
+  <div class="vspads"><button id="gas1" class="vsgas">GAZ<small>KIRMIZI</small></button><button id="gas2" class="vsgas p2">GAZ<small>MAVİ</small></button></div>
 </div>
 
 <div id="count"></div>
