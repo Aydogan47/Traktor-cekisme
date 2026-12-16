@@ -522,7 +522,7 @@
       flip: 'Şaha kalkınca gazı bırak. Garajda Ön ağırlık al.',
       blow: 'Isı çubuğu kızarınca gazı bırak. Soğutma işe yarar.',
     };
-    $('garBtn').style.display = ''; $('resTitle').style.color = '';
+    $('garBtn').style.display = ''; $('resTitle').style.color = ''; $('result').classList.remove('vsres');
     $('resTitle').textContent = titles[run.state];
     $('resDist').textContent = d.toFixed(1) + ' m';
     $('resInfo').innerHTML = leagueTxt + `${isBest ? '<b>YENİ REKOR!</b> Hayaletin kaydedildi.<br>' : `Rekorun: ${prev.toFixed(1)} m<br>`}+${earned} 🪙 · ${load.name} yük · Toplam 🪙 ${fmt(save.coins)}<br>${canBuy()}<small>${tips[run.state]}</small>`;
@@ -1004,7 +1004,9 @@
   const VS_TIME = 60;
   const VS_COL = ['#c8361f', '#2f6fc0'];
   const VS_NAME = ['KIRMIZI', 'MAVİ'];
-  const VS_TOP = 64, VS_PAD = 178; // üst süre şeridi ve alttaki gaz düğmeleri için yer
+  // Karşılıklı oturma: ekran ikiye bölünür. Kırmızı alttan, Mavi üstten bakar;
+  // üst yarı 180° döndürülür, her oyuncunun düğmesi kendi kenarındadır.
+  const VS_PAD = 168; // her yarının kenarında gaz düğmesine ayrılan yer
   let vs = null;
   const vsBtn = [$('gas1'), $('gas2')];
   const vsOn = () => !!vs && (mode === 'vscount' || mode === 'vs' || (mode === 'result' && kind === 'vs'));
@@ -1040,9 +1042,8 @@
     st = stats(save.lv, save.tr); load = LOADS[loadIdx]; curLoad = loadIdx;
     vs = { t: VS_TIME, P: [vsPlayer(0), vsPlayer(1)], tick: 0 };
     run = null; parts = []; hold = false; gas.classList.remove('on');
-    countT = 3; mode = 'vscount'; show('vshud');
-    $('vsTime').textContent = VS_TIME;
-    $('count').style.display = 'flex'; $('count').textContent = '3'; blip(440);
+    countT = 3; vs.goT = 0; mode = 'vscount'; show('vshud');
+    $('count').style.display = 'none'; blip(440);
   }
 
   function vsEndPull(p) {
@@ -1063,17 +1064,16 @@
       const prev = Math.ceil(countT);
       countT -= dt;
       const c = Math.ceil(countT);
-      if (c !== prev && c > 0) { $('count').textContent = c; blip(440); }
-      if (countT <= 0) { $('count').textContent = 'ÇEK!'; blip(880, 0.25); setTimeout(() => { $('count').style.display = 'none'; }, 500); mode = 'vs'; }
+      if (c !== prev && c > 0) blip(440);
+      if (countT <= 0) { blip(880, 0.25); vs.goT = 0.7; mode = 'vs'; }
       engineSound(true, vs.P[0].hold || vs.P[1].hold ? 0.5 : 0.1, 0, 0);
     }
     const live = mode === 'vs';
     if (live) {
       vs.t = Math.max(0, vs.t - dt);
+      vs.goT = Math.max(0, vs.goT - dt);
       const sec = Math.ceil(vs.t);
       if (sec !== vs.tick) { vs.tick = sec; if (sec <= 5 && sec > 0) blip(660, 0.08); }
-      $('vsTime').textContent = sec;
-      $('vsTime').classList.toggle('hot', sec <= 10);
     }
     let eth = 0.1, ev = 0, es = 0;
     for (const p of vs.P) {
@@ -1140,25 +1140,29 @@
     const line = (p) => `<b style="color:${VS_COL[p.i]}">${p.i ? '🔵 Mavi' : '🔴 Kırmızı'}</b>: ${p.pulls} çekiş, en iyisi ${p.best.toFixed(1)} m${p.full ? `, ${p.full} tam çekiş` : ''}`;
     $('resInfo').innerHTML = `${line(a)}<br>${line(b)}<br><small>${load.name} yük · ${VS_TIME} saniye. Her metre 10 puan, tam çekiş +250. Devrilirsen ya da motoru patlatırsan o çekişin puanı yarıya iner.</small>`;
     $('garBtn').style.display = 'none';
-    show('result');
+    show('result'); $('result').classList.add('vsres');
   }
 
   function drawVs(dt) {
-    const sH = H;
-    const L = Math.max(120, (sH - VS_TOP - VS_PAD) / 2);
+    const sH = H, half = sH / 2;
+    const L = Math.max(100, half - VS_PAD);
     ctx.fillStyle = '#3a2416'; ctx.fillRect(0, 0, W, sH);
     for (const p of vs.P) {
-      const y0 = VS_TOP + p.i * L;
       ctx.save();
-      ctx.beginPath(); ctx.rect(0, y0, W, L); ctx.clip();
-      ctx.translate(0, y0);
+      // Kırmızı: alt yarı, düz. Mavi: üst yarı, ters (karşıdan bakan oyuncu için).
+      if (p.i === 1) { ctx.translate(W, half); ctx.rotate(Math.PI); } else ctx.translate(0, half);
+      // yarının kenarındaki düğme bölgesi
+      ctx.fillStyle = p.i ? '#1f3552' : '#4a1c12'; ctx.fillRect(0, L, W, half - L);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, L); ctx.clip();
       H = L; vsIn(p);
       try { draw(dt); laneHud(p, L); } finally { vsOut(p); H = sH; }
       ctx.restore();
+      ctx.restore();
     }
-    // şerit ayırıcı
-    ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, VS_TOP + L - 2, W, 4);
-    ctx.fillStyle = '#ffc53d'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center';
+    // orta çizgi
+    ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, half - 3, W, 6);
+    ctx.fillStyle = '#ffc53d'; ctx.fillRect(0, half - 1, W, 2);
   }
 
   function laneHud(p, L) {
@@ -1189,6 +1193,29 @@
       ctx.textAlign = 'center'; ctx.font = `900 ${Math.round(Math.min(26, W / 14))}px system-ui`;
       ctx.lineWidth = 5; ctx.strokeText(msg, W / 2, L * 0.36);
       ctx.fillStyle = mcol; ctx.fillText(msg, W / 2, L * 0.36);
+    }
+    // süre (her oyuncu kendi yarısında görür)
+    const sec = mode === 'vscount' ? VS_TIME : Math.ceil(vs.t);
+    ctx.textAlign = 'center'; ctx.font = '900 26px system-ui'; ctx.lineWidth = 5;
+    ctx.strokeText(sec, W / 2, 32); ctx.fillStyle = sec <= 10 && mode === 'vs' ? '#ffc53d' : '#fff'; ctx.fillText(sec, W / 2, 32);
+    // geri sayım
+    let big = '';
+    if (mode === 'vscount') big = String(Math.max(1, Math.ceil(countT)));
+    else if (mode === 'vs' && vs.goT > 0) big = 'ÇEK!';
+    if (big) {
+      ctx.font = `900 ${Math.round(Math.min(96, L * 0.32))}px system-ui`; ctx.lineWidth = 8;
+      ctx.strokeText(big, W / 2, L * 0.62); ctx.fillStyle = '#fff'; ctx.fillText(big, W / 2, L * 0.62);
+    }
+    // sonuç: her oyuncuya kendi gözünden
+    if (mode === 'result') {
+      const o = vs.P[1 - p.i];
+      const t = p.score === o.score ? 'BERABERE! 🤝' : p.score > o.score ? 'KAZANDIN! 🏆' : 'KAYBETTİN';
+      ctx.fillStyle = 'rgba(42,26,18,.55)'; ctx.fillRect(0, 0, W, L);
+      ctx.font = `900 ${Math.round(Math.min(40, W / 10))}px system-ui`; ctx.lineWidth = 6;
+      ctx.strokeText(t, W / 2, L * 0.42); ctx.fillStyle = p.score >= o.score ? '#ffc53d' : '#fff'; ctx.fillText(t, W / 2, L * 0.42);
+      ctx.font = '900 22px system-ui';
+      const sc = `Sen ${fmt(p.score)} · Rakip ${fmt(o.score)}`;
+      ctx.strokeText(sc, W / 2, L * 0.42 + 34); ctx.fillStyle = '#fff'; ctx.fillText(sc, W / 2, L * 0.42 + 34);
     }
     ctx.textAlign = 'left';
   }

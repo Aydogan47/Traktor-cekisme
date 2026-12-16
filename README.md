@@ -13,7 +13,7 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 
 ### 2 kişilik VS (tek telefon)
 
-- Ana sayfada **⚔️ 2 KİŞİ VS**. Ekranda iki şerit, altta iki gaz düğmesi: solda Kırmızı, sağda Mavi.
+- Ana sayfada **⚔️ 2 KİŞİ VS**. Telefonu ortaya koyup karşılıklı oturun. Ekran ikiye bölünür: Kırmızı alt yarıyı, Mavi üst yarıyı görür (üst yarı ters döner). Herkesin gaz düğmesi kendi kenarında.
 - İki arkadaş aynı traktörle, ana sayfada seçili yükü çeker. Süre 60 saniye.
 - Her çekiş bitince traktör başa döner, puan toplanmaya devam eder.
 - Puan: her metre 10, tam çekiş +250. Devrilir ya da motoru patlatırsan o çekişin puanı yarıya iner.
