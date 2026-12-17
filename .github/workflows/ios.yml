@@ -1,0 +1,73 @@
+# iPhone derlemesi: imzasız IPA. Telefona kurmak için Sideloadly / AltStore gibi bir
+# araçla kendi Apple kimliğinle imzalanır (ücretsiz hesapta 7 gün geçerli).
+name: iOS derleme
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Xcode sürümü
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Bağımlılıklar
+        run: npm install
+
+      - name: iOS projesini oluştur
+        run: |
+          npm install @capacitor/ios@^8.7.1
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Ekranı dikey kilitle
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $P
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $P
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad array" $P
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationPortrait" $P
+          /usr/libexec/PlistBuddy -c "Set :UIRequiresFullScreen true" $P || /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P
+
+      - name: Derle (imzasız)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+
+      - name: IPA paketle
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          cd out && zip -qr traktor-cekisme-imzasiz.ipa Payload && rm -rf Payload && ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traktor-cekisme-ios
+          path: out/
+
+      - name: iOS önizleme sürümüne yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-onizleme --yes --cleanup-tag || true
+          gh release create ios-onizleme out/traktor-cekisme-imzasiz.ipa --prerelease \
+            --title "iOS önizleme ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
+            --notes "İmzasız IPA. iPhone'a kurmak için Sideloadly veya AltStore ile kendi Apple kimliğinle imzala (ücretsiz hesapta 7 gün geçerli)."
