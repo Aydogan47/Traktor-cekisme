@@ -90,18 +90,37 @@
   .recrow { display:flex; justify-content:space-between; padding:6px 0; border-bottom:2px dashed #d9b98a; font-weight:700; }
   .recrow:last-child { border-bottom:0; } .recrow small { opacity:.65; font-size:12px; }
   #vshud { pointer-events:none; padding:0; }
-  .vsgas { position:absolute; left:50%; pointer-events:auto; width:136px; height:136px; border-radius:50%; font-size:28px; line-height:1; color:#fff; border:5px solid var(--dark); box-shadow:0 7px 0 var(--dark); touch-action:none; background:radial-gradient(circle at 40% 35%, #ff6a4b, #c8361f); }
-  #gas1 { bottom:max(14px, env(safe-area-inset-bottom)); transform:translateX(-50%); }
-  #gas2 { top:max(14px, env(safe-area-inset-top)); transform:translateX(-50%) rotate(180deg); }
-  #gas1.on { transform:translateX(-50%) translateY(6px); }
-  #gas2.on { transform:translateX(-50%) rotate(180deg) translateY(6px); }
-  .vsgas small { display:block; font-size:12px; letter-spacing:1px; margin-top:4px; }
-  .vsgas.p2 { background:radial-gradient(circle at 40% 35%, #6aa8ff, #2f6fc0); }
-  .vsgas.on { box-shadow:0 1px 0 var(--dark); filter:brightness(1.15); }
+  /* VS gaz düğmeleri: parlak, ışıldayan arcade düğmesi */
+  .vsgas { --c1:#ff8a6a; --c2:#e2361b; --c3:#8e1d0c; --glow:255,90,60;
+    position:absolute; left:50%; width:156px; height:156px; padding:0; border:0; border-radius:50%; background:none; box-shadow:none; pointer-events:auto; touch-action:none; }
+  .vsgas.p2 { --c1:#8cc4ff; --c2:#2f78d6; --c3:#123f80; --glow:70,150,255; }
+  #gas1 { bottom:max(10px, env(safe-area-inset-bottom)); transform:translateX(-50%); }
+  #gas2 { top:max(10px, env(safe-area-inset-top)); transform:translateX(-50%) rotate(180deg); }
+  .vsgas:active { transform:translateX(-50%); } #gas2:active { transform:translateX(-50%) rotate(180deg); }
+  .vsgas .ring { position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle, rgba(var(--glow),.55) 52%, rgba(var(--glow),0) 70%); animation:vsPulse 1.4s ease-in-out infinite; }
+  .vsgas .ring::after { content:''; position:absolute; inset:4px; border-radius:50%; background:conic-gradient(from 0deg, transparent 0 70%, rgba(255,255,255,.95) 82%, transparent 92%); -webkit-mask:radial-gradient(circle, transparent 62%, #000 64%); mask:radial-gradient(circle, transparent 62%, #000 64%); animation:vsSpin 2.2s linear infinite; }
+  .vsgas .core { position:absolute; inset:14px; border-radius:50%; border:4px solid var(--dark); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#fff; overflow:hidden;
+    background:radial-gradient(circle at 50% 28%, var(--c1) 0, var(--c2) 52%, var(--c3) 100%);
+    box-shadow:0 7px 0 var(--dark), inset 0 -10px 0 rgba(0,0,0,.22), inset 0 4px 12px rgba(255,255,255,.5); transition:transform .07s, box-shadow .07s, filter .07s; }
+  .vsgas .core::before { content:''; position:absolute; left:16%; right:16%; top:7%; height:36%; border-radius:50%; background:linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,0)); }
+  .vsgas .core b { position:relative; font-size:32px; font-weight:900; letter-spacing:2px; font-style:italic; text-shadow:0 3px 0 rgba(0,0,0,.4); }
+  .vsgas .core i { position:relative; font-style:normal; font-size:10.5px; font-weight:900; letter-spacing:2px; padding:2px 8px; border-radius:8px; background:rgba(0,0,0,.28); }
+  .vsgas.on .core { transform:translateY(6px) scale(.96); box-shadow:0 1px 0 var(--dark), inset 0 -4px 0 rgba(0,0,0,.2), inset 0 8px 18px rgba(255,255,255,.6); filter:brightness(1.22) saturate(1.15); }
+  .vsgas.on .ring { animation-duration:.35s; background:radial-gradient(circle, rgba(var(--glow),.9) 52%, rgba(var(--glow),0) 72%); }
+  @keyframes vsPulse { 0%,100% { transform:scale(.94); opacity:.75; } 50% { transform:scale(1.04); opacity:1; } }
+  @keyframes vsSpin { to { transform:rotate(360deg); } }
   #vshud #vsPause { top:calc(50% - 25px); left:max(8px, env(safe-area-inset-left)); }
   #result.vsres { justify-content:flex-end; background:linear-gradient(transparent 50%, rgba(42,26,18,.6) 50%); }
   #result.vsres .card { margin-bottom:6px; }
-  .vsbtn { background:linear-gradient(90deg, #e0583f 50%, #4f8ad6 50%); color:#fff; text-shadow:0 2px 0 var(--dark); }
+  /* ana sayfadaki VS düğmesi: kırmızı ve mavi yüz yüze */
+  .vscard { position:relative; overflow:hidden; width:100%; max-width:440px; padding:0; height:80px; display:grid; grid-template-columns:1fr auto 1fr; grid-template-rows:1fr auto; align-items:center;
+    background:linear-gradient(105deg, #ef5a3c 0, #c8361f 46%, #ffc53d 46% 54%, #2f6fc0 54%, #5a9be8 100%); }
+  .vscard::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); animation:vsShine 3.2s ease-in-out infinite; }
+  .vsside { font-size:36px; line-height:1; filter:drop-shadow(0 3px 0 rgba(42,26,18,.6)); }
+  .vsside.l { transform:scaleX(-1); justify-self:center; } .vsside.r { justify-self:center; }
+  .vsbadge { width:52px; height:52px; border-radius:50%; background:var(--dark); border:3px solid var(--gold); color:var(--gold); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; font-style:italic; transform:rotate(-8deg); box-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .vssub { grid-column:1 / -1; background:rgba(42,26,18,.55); color:#fff; font-size:11px; font-weight:900; letter-spacing:3px; padding:3px 0; }
+  @keyframes vsShine { 0%,55% { left:-60%; } 100% { left:130%; } }
   #pauseBtn, #vsPause { position:absolute; left:max(12px, env(safe-area-inset-left)); top:max(12px, env(safe-area-inset-top)); pointer-events:auto; width:50px; height:50px; padding:0; font-size:18px; background:var(--cream); z-index:3; }
   .menu-card { display:flex; flex-direction:column; gap:10px; text-align:center; max-width:320px; }
   .menu-card button { width:100%; font-size:18px; padding:11px; }
@@ -137,7 +156,7 @@
       <button class="big2" id="homeLeague">🏁 LİG<small id="hLeague"></small></button>
       <button class="big2" id="homeGarage">🔧 GARAJ<small id="hGarage"></small></button>
     </div>
-    <button class="big2 wide vsbtn" id="homeVs">⚔️ 2 KİŞİ VS<small>Karşılıklı oturun, telefon ortada · 60 saniye</small></button>
+    <button class="vscard" id="homeVs" aria-label="2 kişilik VS"><span class="vsside l">🚜</span><span class="vsbadge">VS</span><span class="vsside r">🚜</span><span class="vssub">2 KİŞİ · TEK TELEFON</span></button>
     <button class="big2 wide" id="homeRec">🏆 EN YÜKSEK REKORLAR</button>
   </div>
 </div>
@@ -187,8 +206,8 @@
 
 <div id="vshud" class="layer">
   <button id="vsPause" aria-label="Duraklat">❚❚</button>
-  <button id="gas2" class="vsgas p2">GAZ<small>MAVİ</small></button>
-  <button id="gas1" class="vsgas">GAZ<small>KIRMIZI</small></button>
+  <button id="gas2" class="vsgas p2" aria-label="Mavi gaz"><span class="ring"></span><span class="core"><b>GAZ</b><i>MAVİ</i></span></button>
+  <button id="gas1" class="vsgas" aria-label="Kırmızı gaz"><span class="ring"></span><span class="core"><b>GAZ</b><i>KIRMIZI</i></span></button>
 </div>
 
 <div id="count"></div>

@@ -1006,7 +1006,7 @@
   const VS_NAME = ['KIRMIZI', 'MAVİ'];
   // Karşılıklı oturma: ekran ikiye bölünür. Kırmızı alttan, Mavi üstten bakar;
   // üst yarı 180° döndürülür, her oyuncunun düğmesi kendi kenarındadır.
-  const VS_PAD = 168; // her yarının kenarında gaz düğmesine ayrılan yer
+  const VS_PAD = 174; // her yarının kenarında gaz düğmesine ayrılan yer
   let vs = null;
   const vsBtn = [$('gas1'), $('gas2')];
   const vsOn = () => !!vs && (mode === 'vscount' || mode === 'vs' || (mode === 'result' && kind === 'vs'));
@@ -1152,7 +1152,11 @@
       // Kırmızı: alt yarı, düz. Mavi: üst yarı, ters (karşıdan bakan oyuncu için).
       if (p.i === 1) { ctx.translate(W, half); ctx.rotate(Math.PI); } else ctx.translate(0, half);
       // yarının kenarındaki düğme bölgesi
-      ctx.fillStyle = p.i ? '#1f3552' : '#4a1c12'; ctx.fillRect(0, L, W, half - L);
+      const zg = ctx.createRadialGradient(W / 2, half, 10, W / 2, half, Math.max(W, half - L) * 0.8);
+      zg.addColorStop(0, p.i ? '#2f5f9e' : '#8e2b18'); zg.addColorStop(1, p.i ? '#141f33' : '#2e120b');
+      ctx.fillStyle = zg; ctx.fillRect(0, L, W, half - L);
+      ctx.fillStyle = 'rgba(255,255,255,.06)';
+      for (let k = -1; k < W / 28 + 1; k++) { ctx.beginPath(); ctx.moveTo(k * 28, half); ctx.lineTo(k * 28 + 14, L); ctx.lineTo(k * 28 + 22, L); ctx.lineTo(k * 28 + 8, half); ctx.fill(); }
       ctx.save();
       ctx.beginPath(); ctx.rect(0, 0, W, L); ctx.clip();
       H = L; vsIn(p);
