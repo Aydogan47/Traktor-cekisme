@@ -1,4 +1,7 @@
-# Her push'ta Android derlemesi: test için debug APK, Play Store için imzasız AAB.
+# Her push'ta Android derlemesi: test için debug APK, Play Store için AAB ve sürüm APK'sı.
+# ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# sırları (Settings > Secrets and variables > Actions) eklenince AAB ve sürüm APK'sı
+# yükleme anahtarıyla imzalanır; yoksa imzasız çıkar.
 # Çıktılar "onizleme" adlı ön sürüme (Releases) eklenir; telefondan indirilebilir.
 name: Android derleme
 
@@ -37,17 +40,40 @@ jobs:
         run: |
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
 
-      - name: Derle (debug APK + imzasız AAB)
+      - name: Sürüm kodu (her derlemede artar, Play yeni sürümü kabul etsin)
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          grep -E 'versionCode|versionName|SdkVersion' android/app/build.gradle android/variables.gradle
+
+      - name: Derle (debug APK + sürüm APK'sı + AAB)
         working-directory: android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          SIGN=""
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            SIGN="-Pandroid.injected.signing.store.file=$RUNNER_TEMP/upload.keystore -Pandroid.injected.signing.store.password=$KS_PASS -Pandroid.injected.signing.key.alias=$KEY_ALIAS -Pandroid.injected.signing.key.password=$KEY_PASS"
+            echo "IMZALI=1" >> "$GITHUB_ENV"
+          fi
+          ./gradlew assembleDebug assembleRelease bundleRelease --no-daemon $SIGN
 
       - name: Dosyaları adlandır
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/debug/app-debug.apk out/traktor-cekisme-test.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab out/traktor-cekisme-imzasiz.aab
+          if [ "$IMZALI" = "1" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab out/traktor-cekisme-play.aab
+            cp android/app/build/outputs/apk/release/app-release.apk out/traktor-cekisme-surum.apk
+          else
+            cp android/app/build/outputs/bundle/release/app-release.aab out/traktor-cekisme-imzasiz.aab
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/traktor-cekisme-surum-imzasiz.apk
+          fi
+          rm -f "$RUNNER_TEMP/upload.keystore"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -61,4 +87,4 @@ jobs:
           gh release delete onizleme --yes --cleanup-tag || true
           gh release create onizleme out/* --prerelease \
             --title "Önizleme ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
-            --notes "Telefona kurmak için traktor-cekisme-test.apk dosyasını indir. AAB dosyası Play Store için, imzalanmadan yüklenemez."
+            --notes "Telefona kurmak için traktor-cekisme-test.apk dosyasını indir. Play Store için AAB dosyası; adında imzasiz yazıyorsa önce yükleme anahtarı eklenmeli."
