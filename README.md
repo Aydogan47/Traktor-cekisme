@@ -9,10 +9,11 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 - **🔥 Turbo (NOS):** Zor metrelerde ekstra güç ve tutuş patlaması için Turbo düğmesine bas (klavyede `Shift` / `W` / `↑`).
 - Motor ısınırsa patlar. Isı çubuğu kızarınca gazı bırak, sonra yine bas.
 - Fazla gazda traktör şaha kalkar ve devrilebilir.
-- **4 Pist / Hava Koşulu:** Güneşli, Gün Batımı, Yağmurlu (kaygan çamur, hızlı soğutma) ve Gece Arenası (projektörler ve farlar) — zorlu pistler daha fazla altın çarpanı verir.
+- **5 Pist / Hava Koşulu:** Güneşli, Gün Batımı, Yağmurlu (şimşekli, kaygan çamur), Gece Arenası (projektörler ve farlar) ve **❄️ Karlı Kış Pisti** (buzlu zemin, süper soğutma, `x1.4` altın).
+- **🪙 Altın Bonus Kapısı & 😎 Kurtarma Bonusu:** Serbest çekişte pistte çıkan altın kapıdan geçince anında ekstra altın kazanırsın; şaha kalkınca devrilmeden son anda gazı bırakıp kurtarırsan **+25 🪙 Kurtarma Bonusu** alırsın.
 - Römorktaki ağırlık kutusu ilerledikçe öne kayar, çekiş zorlaşır. **100 m tam çekiş.**
-- Kazandığın paralarla garajda **10 traktör**, **5 parça yükseltmesi** (Motor, Lastik, Ön ağırlık, Soğutma, Turbo), **boya**, **jant rengi** ve **korna sesi** (📯 / `H`) açarsın.
-- **Görevler & Başarımlar:** 10 farklı görevi tamamlayarak ekstra altın kazan.
+- Kazandığın paralarla garajda **12 traktör** (500 beygir Altın Efsane'ye kadar), **5 parça yükseltmesi** (Motor, Lastik, Ön ağırlık, Soğutma, Turbo), **boya**, **jant rengi**, **korna sesi** (📯 / `H`) ve kaputta görünen **özel plaka** özelleştirirsin.
+- **🏅 29 Kalıcı Görev + 📅 Günlük 3 Görev + 🎁 5 Günlük Giriş Serisi:** Her gün yenilenen görevler, ilerleme çubukları, sürücü rütbesi ve arkadaşa tek dokunuşla **📤 Skor Paylaşma**.
 - Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** veya **Kızıl Tepe Ligi** rakiplerine karşı yarışırsın.
 
 ### 2 kişilik VS (tek telefon)

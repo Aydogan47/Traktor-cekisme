@@ -11,16 +11,16 @@
     { id: 'canavar', name: 'Canavar', ton: 22, w: 28, mult: 4.8 },
   ];
 
-  // Pist / hava koşulları: tutuş, soğutma ve ödül çarpanını etkiler
+  // 5 Pist / hava koşulu: tutuş, soğutma ve ödül çarpanını etkiler
   const WEATHERS = [
     { id: 'gunesli', name: 'Güneşli', icon: '☀️', desc: 'Dengeli toprak pist', grip: 1.0, cool: 1.0, mult: 1.0 },
     { id: 'gunbatimi', name: 'Gün Batımı', icon: '🌅', desc: 'Sıkı toprak · çabuk ısınır', grip: 1.06, cool: 0.86, mult: 1.15 },
     { id: 'yagmur', name: 'Yağmurlu', icon: '🌧️', desc: 'Kaygan çamur · serin motor', grip: 0.84, cool: 1.24, mult: 1.25 },
-    { id: 'gece', name: 'Gece Arenası', icon: '🌙', desc: 'Sert gece pisti · projektörler', grip: 1.08, cool: 1.12, mult: 1.3 },
+    { id: 'gece', name: 'Gece', icon: '🌙', desc: 'Sert gece pisti · projektörler', grip: 1.08, cool: 1.12, mult: 1.3 },
+    { id: 'kar', name: 'Karlı', icon: '❄️', desc: 'Buzlu pist · süper soğutma', grip: 0.78, cool: 1.38, mult: 1.4 },
   ];
 
-  // 10 traktör: ucuzdan pahalıya. Taban değerler; garaj parçaları bunların üstüne eklenir.
-  // görünüş: s ölçek, cab kabinli mi, stacks egzoz sayısı, duals çift arka teker, blower kompresör
+  // 12 traktör: ucuzdan efsaneye. Taban değerler; garaj parçaları bunların üstüne eklenir.
   const TRACTORS = [
     { name: 'Tosun 35', hp: 35, cost: 0, color: '#c8361f', s: 0.82, cab: false, stacks: 1 },
     { name: 'Çiftçi 50', hp: 50, cost: 400, color: '#2f6fc0', s: 0.87, cab: false, stacks: 1 },
@@ -32,6 +32,8 @@
     { name: 'Kızıl 185', hp: 185, cost: 8500, color: '#8e1f14', s: 1.12, cab: true, stacks: 2, duals: true },
     { name: 'Titan 230', hp: 230, cost: 12000, color: '#262626', s: 1.16, cab: true, stacks: 2, duals: true, blower: true },
     { name: 'Kızıl Tepe Canavarı', hp: 300, cost: 16000, color: '#c8361f', s: 1.2, cab: true, stacks: 3, duals: true, blower: true },
+    { name: 'Bozkurt 380', hp: 380, cost: 22000, color: '#2b4c7e', s: 1.23, cab: true, stacks: 3, duals: true, blower: true },
+    { name: 'Altın Efsane 500', hp: 500, cost: 32000, color: '#d9a416', s: 1.26, cab: true, stacks: 4, duals: true, blower: true },
   ];
 
   const UPGRADES = [
@@ -42,19 +44,81 @@
     { id: 'turbo', name: 'Turbo (NOS)', desc: 'Daha uzun ve güçlü turbo', max: 5, cost: [90, 260, 640, 1300] },
   ];
 
-  // Başarımlar / Görevler
+  // 24 Kalıcı Görev & Başarım (ilerleme çubuklu)
   const MISSIONS = [
-    { id: 'first_full', name: 'İlk Tam Çekiş', desc: 'Herhangi bir yükte 100 m tamamla', reward: 150 },
-    { id: 'cool_driver', name: 'Soğukkanlı Şoför', desc: 'Motor 75° üstüne çıkmadan 60 m geç', reward: 200 },
-    { id: 'perfect_3', name: 'Kalkış Ustası', desc: '3 kez Mükemmel Kalkış yap', reward: 250 },
-    { id: 'rain_80', name: 'Çamur Aslanı', desc: 'Yağmurlu pistte 80 m geç', reward: 300 },
-    { id: 'night_full', name: 'Gece Şövalyesi', desc: 'Gece Arenasında tam çekiş yap', reward: 400 },
-    { id: 'turbo_full', name: 'Turbo Canavarı', desc: 'Turbo kullanarak tam çekiş tamamla', reward: 300 },
-    { id: 'heavy_full', name: 'Ağır Siklet', desc: 'Ağır veya daha zor yükte tam çekiş', reward: 500 },
-    { id: 'collect_3', name: 'Garaj Tutkunu', desc: 'Toplam 3 traktöre sahip ol', reward: 400 },
-    { id: 'league_3', name: 'Lig Yükselişi', desc: 'Kızıl Tepe Liginde 3 rakip yen', reward: 500 },
-    { id: 'vs_play', name: 'Dostluk Maçı', desc: '1 kez 2 Kişilik VS maçı tamamla', reward: 200 },
+    { id: 'first_pull', cat: 'Başlangıç', name: 'İlk Marş', desc: 'İlk çekişini tamamla', reward: 100, goal: 1 },
+    { id: 'first_full', cat: 'Başlangıç', name: 'İlk Tam Çekiş', desc: 'Herhangi bir yükte 100 m tamamla', reward: 150, goal: 1 },
+    { id: 'bonus_gate_3', cat: 'Başlangıç', name: 'Altın Avcısı', desc: 'Pistteki 3 Altın Bonus Kapısından geç', reward: 220, goal: 3 },
+    { id: 'perfect_3', cat: 'Başlangıç', name: 'Kalkış Ustası', desc: '3 kez Mükemmel Kalkış yap', reward: 250, goal: 3 },
+    { id: 'close_save_3', cat: 'Ustalık', name: 'Usta Kurtarış', desc: '3 kez şaha kalkmadan son anda kurtul', reward: 280, goal: 3 },
+    { id: 'cool_driver', cat: 'Ustalık', name: 'Soğukkanlı Şoför', desc: 'Motor 75° üstüne çıkmadan 60 m geç', reward: 220, goal: 1 },
+    { id: 'steady_70', cat: 'Ustalık', name: 'Denge Ustası', desc: 'Neredeyse hiç şaha kalkmadan 70 m geç', reward: 260, goal: 1 },
+    { id: 'hot_full', cat: 'Ustalık', name: 'Ateşle Dans', desc: 'Motor 90° üstüne çıktığı halde tam çekiş yap', reward: 450, goal: 1 },
+    { id: 'speed_35', cat: 'Ustalık', name: 'Hız Tutkunu', desc: 'Tek çekişte 35 km/s hıza ulaş', reward: 280, goal: 1 },
+    { id: 'streak_3', cat: 'Ustalık', name: 'Seri Çekişçi', desc: 'Arka arkaya 3 tam çekiş yap', reward: 500, goal: 3 },
+    { id: 'perfect_10', cat: 'Ustalık', name: 'Kalkış Efsanesi', desc: 'Toplam 10 kez Mükemmel Kalkış yap', reward: 600, goal: 10 },
+    { id: 'sunset_full', cat: 'Pist', name: 'Gün Batımı Süvarisi', desc: 'Gün Batımı pistinde tam çekiş yap', reward: 320, goal: 1 },
+    { id: 'rain_80', cat: 'Pist', name: 'Çamur Aslanı', desc: 'Yağmurlu pistte 80 m geç', reward: 300, goal: 1 },
+    { id: 'night_full', cat: 'Pist', name: 'Gece Şövalyesi', desc: 'Gece Arenasında tam çekiş yap', reward: 400, goal: 1 },
+    { id: 'snow_80', cat: 'Pist', name: 'Kış Fatihi', desc: 'Karlı pistte 80 m geç', reward: 420, goal: 1 },
+    { id: 'turbo_full', cat: 'Pist', name: 'Turbo Canavarı', desc: 'Turbo kullanarak tam çekiş tamamla', reward: 300, goal: 1 },
+    { id: 'no_turbo_full', cat: 'Pist', name: 'Saf Güç', desc: 'Turbo basmadan Orta veya üstü yükte tam çekiş', reward: 450, goal: 1 },
+    { id: 'heavy_full', cat: 'Zirve', name: 'Ağır Siklet', desc: 'Ağır veya daha zor yükte tam çekiş', reward: 500, goal: 1 },
+    { id: 'monster_full', cat: 'Zirve', name: 'Canavar Avcısı', desc: 'Canavar yükte (22 ton) tam çekiş yap', reward: 1200, goal: 1 },
+    { id: 'dist_500', cat: 'Zirve', name: 'Kilometre Taşı', desc: 'Toplam 500 m çekiş yap', reward: 300, goal: 500 },
+    { id: 'dist_2500', cat: 'Zirve', name: 'Uzun Yol Kaptanı', desc: 'Toplam 2.500 m çekiş yap', reward: 900, goal: 2500 },
+    { id: 'collect_3', cat: 'Garaj', name: 'Garaj Tutkunu', desc: 'Toplam 3 traktöre sahip ol', reward: 400, goal: 3 },
+    { id: 'collect_6', cat: 'Garaj', name: 'Koleksiyoncu', desc: 'Toplam 6 traktöre sahip ol', reward: 1000, goal: 6 },
+    { id: 'max_upg', cat: 'Garaj', name: 'Tam Donanım', desc: 'Herhangi bir parçayı 5. seviyeye çıkar', reward: 350, goal: 1 },
+    { id: 'style_buy', cat: 'Garaj', name: 'Modifiye Meraklısı', desc: 'Yeni boya, jant veya korna satın al', reward: 200, goal: 1 },
+    { id: 'league_3', cat: 'Arena', name: 'Lig Yükselişi', desc: 'Kızıl Tepe Liginde 3 rakip yen', reward: 500, goal: 3 },
+    { id: 'league_all', cat: 'Arena', name: 'Kızıl Tepe Şampiyonu', desc: 'Ligdeki 8 rakibin tamamını yen', reward: 2000, goal: 8 },
+    { id: 'vs_play', cat: 'Arena', name: 'Dostluk Maçı', desc: '1 kez 2 Kişilik VS maçı tamamla', reward: 200, goal: 1 },
+    { id: 'tug_3', cat: 'Arena', name: 'Halat Kralı', desc: '3 kez Kafa Kafaya Halat Çekişme oyna', reward: 450, goal: 3 },
   ];
+
+  // Günlük Görev Havuzu (her gün 3 taze görev otomatik seçilir)
+  const DAILY_POOL = [
+    { id: 'd_dist', name: 'Günün Mesafesi', desc: 'Bugün toplam 250 m çek', type: 'dist', goal: 250, reward: 180 },
+    { id: 'd_pulls', name: 'Pist Isınması', desc: 'Bugün 4 çekiş tamamla', type: 'pulls', goal: 4, reward: 160 },
+    { id: 'd_full', name: 'Günün Tam Çekişi', desc: 'Bugün 2 kez tam çekiş yap', type: 'fulls', goal: 2, reward: 240 },
+    { id: 'd_perf', name: 'Keskin Kalkış', desc: 'Bugün 2 kez Mükemmel Kalkış yap', type: 'perfects', goal: 2, reward: 220 },
+    { id: 'd_gate', name: 'Bonus Toplayıcı', desc: 'Bugün 2 Altın Kapıdan geç', type: 'gates', goal: 2, reward: 200 },
+    { id: 'd_turbo', name: 'Turbo Günü', desc: 'Bugün 2 çekişte Turbo kullan', type: 'turbos', goal: 2, reward: 180 },
+    { id: 'd_weather', name: 'Zorlu Hava', desc: 'Yağmur, Gece veya Karda 2 çekiş yap', type: 'hardw', goal: 2, reward: 260 },
+    { id: 'd_save', name: 'Soğuk Sinirler', desc: 'Bugün 1 şaha kalkma kurtarışı yap', type: 'saves', goal: 1, reward: 220 },
+  ];
+
+  const DAILY_REWARDS = [100, 175, 250, 350, 500];
+
+  // Sürücü Rütbeleri (toplam puan / ilerlemeye göre)
+  const RANKS = [
+    { name: 'Acemi Çiftçi', icon: '🌱', min: 0 },
+    { name: 'Köy Şoförü', icon: '🚜', min: 250 },
+    { name: 'Çamur Ustası', icon: '💨', min: 800 },
+    { name: 'Motor Canavarı', icon: '🔥', min: 1800 },
+    { name: 'Kızıl Tepe Ağası', icon: '⭐', min: 3500 },
+    { name: 'Efsane Pehlivan', icon: '👑', min: 6500 },
+  ];
+  function getRank(pts) {
+    let cur = RANKS[0], next = RANKS[1] || null;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (pts >= RANKS[i].min) { cur = RANKS[i]; next = RANKS[i + 1] || null; }
+    }
+    return { cur, next, pts };
+  }
+
+  function dailyQuestsFor(dateStr) {
+    let h = 2166136261;
+    for (let i = 0; i < dateStr.length; i++) { h ^= dateStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const pool = DAILY_POOL.slice();
+    const out = [];
+    for (let k = 0; k < 3 && pool.length; k++) {
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      out.push(pool.splice(h % pool.length, 1)[0]);
+    }
+    return out;
+  }
 
   // her traktör seviyesinin tabana eklediği
   const TB = { power: 5.5, grip: 0.12, front: 3.2, cool: 0.12, turbo: 0.08 };
@@ -76,16 +140,17 @@
       x: 0, v: 0, thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, t: 0, still: 0,
       state: 'run', mud: 1,
       nitro: 100, nitroOn: false, usedTurbo: false,
-      launchBonus: launchBonus || 0, // 0, 0.5 (iyi), 1.0 (mükemmel)
+      launchBonus: launchBonus || 0,
       maxHeat: 0, maxPitch: 0, maxV: 0,
+      saveArmed: false, closeSaves: 0, justSaved: false,
     };
   }
 
   // Bir fizik adımı. hold: gaz basılı mı. opt: { turbo, weather }
-  // Döner: run nesnesi (state: run|full|stop|flip|blow)
   function step(r, hold, dt, st, load, opt) {
     if (r.state !== 'run') return r;
     r.t += dt;
+    r.justSaved = false;
     const wGrip = opt && opt.weather ? opt.weather.grip : 1;
     const wCool = opt && opt.weather ? opt.weather.cool : 1;
     const wantTurbo = !!(opt && opt.turbo);
@@ -111,7 +176,6 @@
     }
 
     const feng = st.power * r.thr * boost * launchMult / (1 + r.v * 0.16);
-    // çamur yer yer daha kaygan
     r.mud = 0.86 + 0.14 * Math.sin(r.x * 0.45) * Math.sin(r.x * 0.13 + 1);
     const nitroTract = canNitro ? 1.38 : 1;
     const tract = st.grip * wGrip * nitroTract * (24 + r.pitch * 26) * r.mud * (r.launchBonus > 0 && r.t < 1.8 ? 1 + r.launchBonus * 0.18 : 1);
@@ -127,7 +191,7 @@
     r.slip = slip;
 
     const prog = Math.min(1, r.x / TRACK);
-    const fsled = load.w * (0.45 + 1.9 * Math.pow(prog, 1.6)); // ağırlık kutusu öne kayar
+    const fsled = load.w * (0.45 + 1.9 * Math.pow(prog, 1.6));
     const froll = 1.2 + r.sink * 10 + r.v * r.v * 0.35;
     const M = 5 + load.w * 0.45;
     const net = fdel - fsled - froll;
@@ -135,12 +199,18 @@
     r.x += r.v * dt;
     if (r.v > r.maxV) r.maxV = r.v;
 
-    // şaha kalkma (turbo sırasında denge çubuğu hafif destek verir)
+    // şaha kalkma + son anda kurtarma (Close Save)
     const pt = Math.max(0, (fdel - st.front) * (r.nitroOn ? 0.042 : 0.05));
     r.pv += ((pt - r.pitch) * 13 - r.pv * 3.0) * dt;
     r.pitch += r.pv * dt;
     if (r.pitch < 0) { r.pitch = 0; if (r.pv < 0) r.pv = -r.pv * 0.25; }
     if (r.pitch > r.maxPitch) r.maxPitch = r.pitch;
+    if (r.pitch > 0.62) r.saveArmed = true;
+    else if (r.saveArmed && r.pitch < 0.22) {
+      r.saveArmed = false;
+      r.closeSaves = (r.closeSaves || 0) + 1;
+      r.justSaved = true;
+    }
     if (r.pitch > 0.82) { r.nitroOn = false; r.state = 'flip'; return r; }
 
     // ısı
@@ -175,8 +245,6 @@
     return { pos: 0, v: 0, t: 0, winner: -1, reason: '', tension: 0, P: [newTugPlayer(), newTugPlayer()] };
   }
 
-  // pos < 0: Kırmızı (P0) sola çeker, pos <= -TUG_GOAL -> P0 kazanır
-  // pos > 0: Mavi (P1) sağa çeker, pos >= +TUG_GOAL -> P1 kazanır
   function stepTug(tug, holds, turbos, dt, st, weather) {
     if (tug.winner >= 0) return tug;
     tug.t += dt;
@@ -216,7 +284,6 @@
       p.slip = slip;
       forces[i] = Math.max(0, fdel - p.sink * 4);
 
-      // şaha kalkma
       const pt = Math.max(0, (fdel - st.front) * (p.nitroOn ? 0.04 : 0.048));
       p.pv += ((pt - p.pitch) * 13 - p.pv * 3.0) * dt;
       p.pitch += p.pv * dt;
@@ -227,7 +294,6 @@
         return tug;
       }
 
-      // ısı
       const effCool = st.cool * wCool;
       if (p.thr > 0.72 || p.nitroOn) {
         const baseHeat = p.thr > 0.72 ? (p.thr - 0.72) * 44 : 0;
@@ -244,7 +310,6 @@
     }
 
     tug.tension = Math.min(1, (forces[0] + forces[1]) / (st.power * 1.4));
-    // P1 sağa (+), P0 sola (-) çeker
     const net = (forces[1] - forces[0]) - tug.v * 3.8;
     const M = 10;
     tug.v += (net / M) * dt;
@@ -255,9 +320,6 @@
     return tug;
   }
 
-  // Yapay zekâ sürücü: ısı/şaha kalkma eşiğinde gazı bırakır, soğuyunca yine basar.
-  // ai: { h: bırakma ısısı, p: bırakma eğimi, r: yeniden basma ısısı }
-  // Döner: { rec: [[x, pitch], ...] (0.1 sn aralıkla, hayalet biçimi), x, t, state }
   function botRun(lv, load, ai, tr) {
     const st = stats(lv, tr), r = newRun(), DT = 1 / 120;
     const rec = [[0, 0]];
@@ -273,13 +335,12 @@
     return { rec, x: r.x, t: r.t, state: r.state };
   }
 
-  // Lig rakipleri (kurgusal). tr: traktör sırası, lv: garaj seviyeleri [motor, lastik, ön ağırlık, soğutma]
   const RIVALS = [
     { name: 'Köylü Hasan', color: '#3f8f3a', tr: 0, lv: [1, 1, 1, 1], load: 0, weather: 0, ai: { h: 65, p: 0.3, r: 40 }, prize: 120, quote: 'İlk çamura hoş geldin genç!' },
     { name: 'Ayşe Abla', color: '#2f6fc0', tr: 1, lv: [1, 2, 1, 2], load: 1, weather: 0, ai: { h: 95, p: 0.4, r: 94.5 }, prize: 240, quote: 'Motoru yakmadan yetiş bakalım.' },
     { name: 'Çamurcu Rıza', color: '#8a5a2b', tr: 2, lv: [2, 2, 2, 2], load: 1, weather: 2, ai: { h: 60, p: 0.35, r: 59.5 }, prize: 400, quote: 'Yağmurda bu çamur benim evim!' },
     { name: 'Kara Mehmet', color: '#4a4a4a', tr: 3, lv: [2, 3, 2, 3], load: 2, weather: 1, ai: { h: 75, p: 0.35, r: 65 }, prize: 620, quote: 'Gün batımında hararet affetmez.' },
-    { name: 'Fırtına Elif', color: '#8a4fd1', tr: 4, lv: [3, 3, 3, 3], load: 2, weather: 2, ai: { h: 30, p: 0.7, r: 5 }, prize: 900, quote: 'Patinajsız çekiş sanattır!' },
+    { name: 'Fırtına Elif', color: '#8a4fd1', tr: 4, lv: [3, 3, 3, 3], load: 2, weather: 4, ai: { h: 30, p: 0.7, r: 5 }, prize: 900, quote: 'Karda patinajsız çekiş sanattır!' },
     { name: 'Demir Yusuf', color: '#7a8a99', tr: 5, lv: [3, 4, 3, 4], load: 3, weather: 3, ai: { h: 85, p: 0.6, r: 75 }, prize: 1350, quote: 'Gece projektörleri altında görüşelim.' },
     { name: 'Usta Zeynep', color: '#e08a1e', tr: 7, lv: [4, 4, 4, 4], load: 3, weather: 1, ai: { h: 40, p: 0.75, r: 15 }, prize: 2000, quote: 'Çift tekerle yere yapışırım!' },
     { name: 'Kızıl Tepe Şampiyonu', color: '#ffc53d', tr: 9, lv: [5, 5, 5, 5], load: 4, weather: 3, ai: { h: 30, p: 0.45, r: 20 }, prize: 3500, quote: 'Canavar yükünü 100 metreye götürebilir misin?' },
@@ -287,7 +348,6 @@
   function rivalLv(rv) { return { motor: rv.lv[0], lastik: rv.lv[1], agirlik: rv.lv[2], sogutma: rv.lv[3], turbo: 1 }; }
   function rivalRun(rv) { return botRun(rivalLv(rv), LOADS[rv.load], rv.ai, rv.tr); }
 
-  // Kim kazandı? İkisi de tam çektiyse süre, yoksa mesafe belirler.
   function beats(a, b) {
     const af = a.state === 'full', bf = b.state === 'full';
     if (af && bf) return a.t < b.t;
@@ -296,7 +356,8 @@
   }
 
   const api = {
-    TRACK, TUG_GOAL, LOADS, WEATHERS, UPGRADES, TRACTORS, RIVALS, MISSIONS,
+    TRACK, TUG_GOAL, LOADS, WEATHERS, UPGRADES, TRACTORS, RIVALS,
+    MISSIONS, DAILY_POOL, DAILY_REWARDS, RANKS, getRank, dailyQuestsFor,
     stats, newRun, step, coins, newTug, stepTug, botRun, rivalLv, rivalRun, beats,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
