@@ -20,20 +20,20 @@
     { id: 'kar', name: 'Karlı', icon: '❄️', desc: 'Buzlu pist · süper soğutma', grip: 0.78, cool: 1.38, mult: 1.4 },
   ];
 
-  // 12 traktör: ucuzdan efsaneye. Taban değerler; garaj parçaları bunların üstüne eklenir.
+  // 12 benzersiz traktör: her birinin kendi gövde tipi, teker oranı, kabini ve stili var
   const TRACTORS = [
-    { name: 'Tosun 35', hp: 35, cost: 0, color: '#c8361f', s: 0.82, cab: false, stacks: 1 },
-    { name: 'Çiftçi 50', hp: 50, cost: 400, color: '#2f6fc0', s: 0.87, cab: false, stacks: 1 },
-    { name: 'Bereket 65', hp: 65, cost: 900, color: '#3f8f3a', s: 0.91, cab: true, stacks: 1 },
-    { name: 'Toprak 80', hp: 80, cost: 1600, color: '#e0761e', s: 0.95, cab: true, stacks: 1 },
-    { name: 'Kartal 100', hp: 100, cost: 2600, color: '#b3261e', s: 1.0, cab: true, stacks: 1 },
-    { name: 'Pehlivan 125', hp: 125, cost: 4000, color: '#5d6d7e', s: 1.04, cab: true, stacks: 2 },
-    { name: 'Yıldırım 150', hp: 150, cost: 6000, color: '#e8b81f', s: 1.08, cab: true, stacks: 2 },
-    { name: 'Kızıl 185', hp: 185, cost: 8500, color: '#8e1f14', s: 1.12, cab: true, stacks: 2, duals: true },
-    { name: 'Titan 230', hp: 230, cost: 12000, color: '#262626', s: 1.16, cab: true, stacks: 2, duals: true, blower: true },
-    { name: 'Kızıl Tepe Canavarı', hp: 300, cost: 16000, color: '#c8361f', s: 1.2, cab: true, stacks: 3, duals: true, blower: true },
-    { name: 'Bozkurt 380', hp: 380, cost: 22000, color: '#2b4c7e', s: 1.23, cab: true, stacks: 3, duals: true, blower: true },
-    { name: 'Altın Efsane 500', hp: 500, cost: 32000, color: '#d9a416', s: 1.26, cab: true, stacks: 4, duals: true, blower: true },
+    { name: 'Tosun 35', hp: 35, cost: 0, color: '#c8361f', s: 0.84, body: 'retro', cab: false, stacks: 1, rr: 0.82, fr: 0.43, wb: 2.55, tag: 'Klasik yuvarlak kaput' },
+    { name: 'Çiftçi 50', hp: 50, cost: 400, color: '#2f6fc0', s: 0.88, body: 'canopy', cab: false, stacks: 1, rr: 0.84, fr: 0.45, wb: 2.65, tag: 'Tenteli köy traktörü' },
+    { name: 'Bereket 65', hp: 65, cost: 900, color: '#3f8f3a', s: 0.92, body: 'classic', cab: true, stacks: 1, rr: 0.86, fr: 0.47, wb: 2.72, tag: 'Sarı şeritli tarla kabini' },
+    { name: 'Toprak 80', hp: 80, cost: 1600, color: '#e0761e', s: 0.95, body: 'sloped', cab: true, stacks: 1, rr: 0.87, fr: 0.50, wb: 2.78, bullbar: true, tag: 'Eğimli burun · ön koruma' },
+    { name: 'Kartal 100', hp: 100, cost: 2600, color: '#b3261e', s: 0.99, body: 'longnose', cab: true, stacks: 1, rr: 0.88, fr: 0.56, wb: 3.02, tag: 'Uzun burun · 4x4 çekiş' },
+    { name: 'Pehlivan 125', hp: 125, cost: 4000, color: '#5d6d7e', s: 1.03, body: 'big4wd', cab: true, stacks: 2, rr: 0.92, fr: 0.68, wb: 2.95, bullbar: true, tag: 'Dev eşit tekerlekli 4x4' },
+    { name: 'Yıldırım 150', hp: 150, cost: 6000, color: '#e8b81f', s: 1.06, body: 'racer', cab: true, stacks: 2, rr: 0.90, fr: 0.48, wb: 2.92, spoiler: true, tag: 'Arka kanatlı yarış traktörü' },
+    { name: 'Kızıl 185', hp: 185, cost: 8500, color: '#8e1f14', s: 1.10, body: 'heavy', cab: true, stacks: 2, rr: 0.92, fr: 0.54, wb: 2.98, duals: true, bullbar: true, tag: 'Çift teker ağır hizmet' },
+    { name: 'Titan 230', hp: 230, cost: 12000, color: '#262626', s: 1.13, body: 'dragster', cab: false, stacks: 2, rr: 0.95, fr: 0.38, wb: 3.18, duals: true, blower: true, tag: 'Açık kafes V8 Dragster' },
+    { name: 'Kızıl Tepe Canavarı', hp: 300, cost: 16000, color: '#c8361f', s: 1.17, body: 'monster', cab: true, stacks: 3, rr: 0.95, fr: 0.54, wb: 3.08, duals: true, blower: true, bullbar: true, flames: true, tag: 'Alev boyalı 3 egzozlu canavar' },
+    { name: 'Bozkurt 380', hp: 380, cost: 22000, color: '#1f4b82', s: 1.20, body: 'tracked', cab: true, stacks: 3, rr: 0.92, fr: 0.58, wb: 3.05, tracked: true, blower: true, bullbar: true, tag: 'Arka tank paletli zırhlı' },
+    { name: 'Altın Efsane 500', hp: 500, cost: 32000, color: '#e3aa14', s: 1.24, body: 'legend', cab: true, stacks: 4, rr: 0.96, fr: 0.56, wb: 3.15, duals: true, blower: true, spoiler: true, bullbar: true, tag: '4 egzozlu altın şampiyon' },
   ];
 
   const UPGRADES = [

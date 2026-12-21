@@ -63,6 +63,7 @@
     league: 0,
     paint: 'fabrika',
     paints: ['fabrika'],
+    trPaints: {},
     rim: 'altin',
     rims: ['altin'],
     horn: 'klasik',
@@ -304,10 +305,20 @@
   const MENUS = ['home', 'garage', 'league', 'missions', 'records'];
   const isMenu = () => MENUS.includes(mode);
 
+  if (!save.trPaints || typeof save.trPaints !== 'object') {
+    save.trPaints = {};
+    if (save.paint && save.paint !== 'fabrika') save.trPaints[save.tr] = save.paint;
+  }
+  const paintIdFor = (i) => {
+    const k = i | 0;
+    if (!save.trs.includes(k)) return 'fabrika';
+    return save.trPaints[k] || 'fabrika';
+  };
   const paintFor = (i) => {
     if (drawPaint) return drawPaint;
-    if (save.paint === 'fabrika') return TRACTORS[i].color;
-    return (PAINTS.find((p) => p.id === save.paint) || PAINTS[0]).col || TRACTORS[i].color;
+    const pid = paintIdFor(i);
+    if (pid === 'fabrika') return TRACTORS[i].color;
+    return (PAINTS.find((p) => p.id === pid) || PAINTS[0]).col || TRACTORS[i].color;
   };
   const rimStyle = () => RIMS.find((r) => r.id === save.rim) || RIMS[0];
   const fmt = (n) => n.toLocaleString('tr-TR');
@@ -505,7 +516,7 @@
     $('gCoins').textContent = fmt(save.coins);
     const T = TRACTORS[viewTr], own = save.trs.includes(viewTr), sel = save.tr === viewTr;
     $('trName').textContent = `${viewTr + 1}. ${T.name}`;
-    $('trSub').textContent = `${T.hp} beygir · ${T.cab ? 'Kabinli' : 'Açık kasa'}${T.duals ? ' · Çift teker' : ''}${T.blower ? ' · Kompresörlü' : ''}`;
+    $('trSub').textContent = `${T.hp} beygir · ${T.tag || (T.cab ? 'Kabinli' : 'Açık kasa')}`;
     const a = stats(save.lv, viewTr), top = stats({ motor: 5, lastik: 5, agirlik: 5, sogutma: 5, turbo: 5 }, TRACTORS.length - 1);
     $('trStats').innerHTML = statBar('Güç', a.power, top.power) + statBar('Tutuş', a.grip, top.grip) + statBar('Denge', a.front, top.front) + statBar('Soğutma', a.cool, top.cool) + statBar('Turbo', a.turbo, top.turbo);
     const b = $('trBtn');
@@ -535,18 +546,20 @@
       };
       div.appendChild(btn); u.appendChild(div);
     }
-    // boya
+    // boya (sadece seçili traktöre uygulanır; kilitli traktörler her zaman fabrika rengindedir)
+    const curPid = paintIdFor(viewTr);
     const pc = $('paints'); pc.innerHTML = '';
     for (const pt of PAINTS) {
       const ownP = save.paints.includes(pt.id);
       const pb = document.createElement('button');
-      pb.className = 'paintbtn' + (save.paint === pt.id ? ' sel' : '');
+      pb.className = 'paintbtn' + (curPid === pt.id ? ' sel' : '');
       pb.innerHTML = `<span class="swatch" style="background:${pt.col || T.color}"></span><small>${ownP ? pt.name : '🪙 ' + pt.cost}</small>`;
-      pb.disabled = !ownP && save.coins < pt.cost;
+      pb.disabled = !own || (!ownP && save.coins < pt.cost);
       pb.onclick = () => {
+        if (!own) return;
         if (!ownP) { if (save.coins < pt.cost) return; save.coins -= pt.cost; save.paints.push(pt.id); save.styleBought = true; blip(660); checkMissions({}); }
         else blip(440, 0.06);
-        save.paint = pt.id; persist(); renderGarage();
+        save.trPaints[viewTr] = pt.id; save.paint = pt.id; persist(); renderGarage();
       };
       pc.appendChild(pb);
     }
@@ -603,14 +616,14 @@
 
   function drawPreview() {
     const pv = $('pv');
-    const w = pv.clientWidth || 300, h = Math.round(w * 0.5);
+    const w = pv.clientWidth || 300, h = Math.round(w * 0.52);
     pv.style.height = h + 'px';
     pv.width = Math.round(w * DPR); pv.height = Math.round(h * DPR);
     const pc = pv.getContext('2d');
     const keep = { ctx, W, ppm, groundY, camX, mudCoat, wheelA, frontA, run, flipA };
     ctx = pc; pc.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const S = TRACTORS[viewTr].s;
-    W = w; ppm = Math.min(w / (5.2 * S + 0.9), h / (3.35 * S + 0.55)); groundY = h * 0.88; camX = 1.25 * S; mudCoat = 0; run = null; flipA = 0;
+    const T = TRACTORS[viewTr], S = T.s, wb = T.wb || 2.7;
+    W = w; ppm = Math.min(w / ((wb + 3.0) * S + 0.6), h / (3.45 * S + 0.45)); groundY = h * 0.88; camX = (wb * 0.47) * S; mudCoat = 0; run = null; flipA = 0;
     const sky = pc.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8fd0f0'); sky.addColorStop(1, '#e3f4fb');
     pc.fillStyle = sky; pc.fillRect(0, 0, w, h);
     pc.fillStyle = '#c9573f'; pc.beginPath(); pc.moveTo(0, groundY); pc.quadraticCurveTo(w * 0.25, h * 0.3, w * 0.55, groundY); pc.quadraticCurveTo(w * 0.8, h * 0.45, w, groundY); pc.fill();
@@ -618,7 +631,7 @@
     pc.fillStyle = '#6b8f3a'; pc.fillRect(0, groundY - 4, w, 6);
     noSled = true;
     try {
-      if (!save.trs.includes(viewTr)) pc.globalAlpha = 0.92;
+      if (!save.trs.includes(viewTr)) pc.globalAlpha = 0.94;
       drawRig(0, 0, 0, 0.1, 0, false, null, viewTr);
     } finally {
       noSled = false; pc.globalAlpha = 1;
@@ -1621,9 +1634,61 @@
     return { x: x0 + 3.7, y: 0.35 };
   }
 
+  // Arka tank paleti (Bozkurt 380 gibi paletli modeller için)
+  function drawCrawlerTrack(cx, rrR, ang, isGhost, c) {
+    const w = rrR * 2.2, h = rrR * 1.45;
+    const x0 = cx - w * 0.5, x1 = cx + w * 0.5;
+    if (isGhost) {
+      ctx.fillStyle = c('#fff');
+      poly([x0 + 0.12, 0.02, x1 - 0.12, 0.02, x1, 0.34, cx + 0.25, h, cx - 0.25, h, x0, 0.34]);
+      return;
+    }
+    // dış kauçuk palet gövdesi
+    ctx.fillStyle = '#141414';
+    ctx.beginPath();
+    ctx.moveTo(x0 + 0.15, 0.0);
+    ctx.lineTo(x1 - 0.15, 0.0);
+    ctx.quadraticCurveTo(x1 + 0.08, 0.1, x1, 0.38);
+    ctx.lineTo(cx + 0.32, h);
+    ctx.quadraticCurveTo(cx, h + 0.15, cx - 0.32, h);
+    ctx.lineTo(x0, 0.38);
+    ctx.quadraticCurveTo(x0 - 0.08, 0.1, x0 + 0.15, 0.0);
+    ctx.closePath();
+    ctx.fill();
+    // palet tırnakları (hareketli)
+    const off = ((-ang * 0.35) % 0.22 + 0.22) % 0.22;
+    ctx.fillStyle = '#090909';
+    for (let tx = x0 + 0.1 + off; tx < x1 - 0.1; tx += 0.22) ctx.fillRect(tx, -0.04, 0.09, 0.07);
+    // iç çelik şasi üçgeni
+    ctx.fillStyle = '#2c343d';
+    poly([x0 + 0.18, 0.14, x1 - 0.18, 0.14, cx, h - 0.12]);
+    // üst tahrik dişlisi + alt 3 makara
+    const rm = rimStyle();
+    const drawRoller = (rx, ry, rad) => {
+      ctx.fillStyle = '#1f1f1f'; circ(rx, ry, rad);
+      ctx.fillStyle = rm.c2; circ(rx, ry, rad * 0.65);
+      ctx.fillStyle = '#333'; circ(rx, ry, rad * 0.28);
+      for (let i = 0; i < 4; i++) {
+        const a = -ang * 1.6 + (i / 4) * Math.PI * 2;
+        ctx.fillStyle = rm.c4; circ(rx + Math.cos(a) * rad * 0.45, ry + Math.sin(a) * rad * 0.45, rad * 0.1);
+      }
+    };
+    drawRoller(cx, h - 0.24, 0.32);
+    drawRoller(x0 + 0.34, 0.3, 0.26);
+    drawRoller(cx, 0.24, 0.2);
+    drawRoller(x1 - 0.34, 0.3, 0.26);
+    if (mudCoat > 0.08) {
+      ctx.fillStyle = `rgba(92,58,28,${Math.min(0.75, mudCoat * 0.85)})`;
+      ctx.fillRect(x0 + 0.05, 0, w - 0.1, 0.22);
+    }
+  }
+
   function drawRig(x, pitch, sink, thr, prog, isGhost, tint, trI, nitroOn, dir) {
     const D = dir === -1 ? -1 : 1;
     const T = TRACTORS[trI | 0] || TRACTORS[0], S = T.s;
+    const body = T.body || 'classic';
+    const rrR = T.rr || RR, frR = T.fr || FR, wb = T.wb || WB;
+    const noseX = wb + 0.4; // kaput ön ucu dingil mesafesine göre uzar
     const hook = noSled ? null : drawSled(x, prog, isGhost, tint);
     const G = isGhost ? (tint || '#ffffff') : null, c = (col) => G || col;
     const px = sx(x), py = groundY + sink * 0.3 * ppm;
@@ -1644,24 +1709,32 @@
     ctx.rotate(-pitch);
     ctx.scale(ppm * S, -ppm * S);
 
+    // Gece far ışık konisi
     if (!isGhost && curWeather && curWeather.id === 'gece') {
-      const lg = ctx.createLinearGradient(2.9, 1.44, 9.2, 0.4);
+      const lg = ctx.createLinearGradient(noseX - 0.1, 1.4, noseX + 6.4, 0.4);
       lg.addColorStop(0, 'rgba(255,248,195,.55)'); lg.addColorStop(1, 'rgba(255,248,195,0)');
       ctx.fillStyle = lg;
-      poly([2.85, 1.48, 2.85, 1.38, 9.2, 0.0, 9.2, 2.4]);
+      poly([noseX - 0.15, 1.46, noseX - 0.15, 1.32, noseX + 6.4, 0.0, noseX + 6.4, 2.35]);
     }
 
+    // Uzak taraftaki tekerler
     if (!isGhost) {
-      ctx.fillStyle = '#0d0d0d'; circ(0.1, RR + 0.03, RR * 0.98); circ(WB + 0.06, FR + 0.02, FR * 0.96);
+      ctx.fillStyle = '#0d0d0d';
+      if (!T.tracked) circ(0.1, rrR + 0.03, rrR * 0.98);
+      circ(wb + 0.06, frR + 0.02, frR * 0.96);
     }
 
     const vib = isGhost ? 0 : Math.sin(performance.now() * 0.11) * 0.012 * (0.25 + thr + (nitroOn ? 0.5 : 0));
     ctx.save(); ctx.translate(0, vib);
-    ctx.fillStyle = steel; poly([0.5, 0.62, 2.95, 0.62, 2.95, 1.0, 0.5, 1.0]);
-    ctx.fillStyle = c('#2b2b2b'); poly([1.1, 0.62, 2.55, 0.62, 2.45, 0.5, 1.2, 0.5]);
+
+    // Şasi & motor bloğu (dingil mesafesine uyumlu)
+    ctx.fillStyle = steel; poly([0.45, 0.62, noseX - 0.05, 0.62, noseX - 0.05, 1.02, 0.45, 1.02]);
+    ctx.fillStyle = c('#2b2b2b'); poly([1.05, 0.62, noseX - 0.4, 0.62, noseX - 0.5, 0.48, 1.15, 0.48]);
     if (!isGhost) {
-      ctx.fillStyle = '#555'; for (let i = 0; i < 4; i++) ctx.fillRect(1.25 + i * 0.32, 0.7, 0.2, 0.2);
-      ctx.fillStyle = '#6a6a6a'; ctx.fillRect(2.4, 0.4, 0.5, 0.12);
+      ctx.fillStyle = body === 'dragster' ? '#c8d2dc' : '#555';
+      const cyls = body === 'dragster' || body === 'legend' ? 6 : 4;
+      for (let i = 0; i < cyls; i++) ctx.fillRect(1.18 + i * 0.28, 0.7, 0.18, 0.22);
+      ctx.fillStyle = '#6a6a6a'; ctx.fillRect(wb - 0.28, Math.max(0.32, frR - 0.06), 0.52, 0.12);
     }
     ctx.fillStyle = c('#262626'); rr(0.32, 0.62, 0.55, 0.5, 0.08);
     if (!isGhost) {
@@ -1670,134 +1743,331 @@
       ctx.fillRect(0.82, 0.55, 0.03, 0.5);
     }
 
-    // kaput + özel plaka
-    const hg = isGhost ? G : (() => { const g = ctx.createLinearGradient(0, 0.95, 0, 1.75); g.addColorStop(0, lo); g.addColorStop(0.55, paint); g.addColorStop(1, hi); return g; })();
+    // ---------- KAPUT ŞEKLİ (12 farklı model karakteri) ----------
+    const hg = isGhost ? G : (() => { const g = ctx.createLinearGradient(0, 0.95, 0, 1.85); g.addColorStop(0, lo); g.addColorStop(0.55, paint); g.addColorStop(1, hi); return g; })();
     ctx.fillStyle = hg;
+    let hoodTop = 1.66;
     ctx.beginPath();
-    ctx.moveTo(0.78, 0.96); ctx.lineTo(0.78, 1.7); ctx.lineTo(2.7, 1.62);
-    ctx.quadraticCurveTo(3.06, 1.6, 3.08, 1.38); ctx.lineTo(3.1, 0.96); ctx.closePath(); ctx.fill();
+    if (body === 'retro') {
+      // Tosun 35: yuvarlak nostaljik kaput (Massey / Fiat 480 havası)
+      hoodTop = 1.6;
+      ctx.moveTo(0.76, 0.96); ctx.lineTo(0.76, 1.64);
+      ctx.quadraticCurveTo(1.85, 1.68, noseX - 0.2, 1.56);
+      ctx.quadraticCurveTo(noseX + 0.06, 1.5, noseX + 0.04, 1.24);
+      ctx.lineTo(noseX - 0.02, 0.96);
+    } else if (body === 'canopy') {
+      // Çiftçi 50: yüksek köşeli klasik köy kaputu
+      hoodTop = 1.72;
+      ctx.moveTo(0.78, 0.96); ctx.lineTo(0.78, 1.74); ctx.lineTo(noseX - 0.04, 1.72);
+      ctx.lineTo(noseX, 1.62); ctx.lineTo(noseX, 0.96);
+    } else if (body === 'sloped' || body === 'racer') {
+      // Toprak 80 & Yıldırım 150: modern aerodinamik eğimli burun
+      hoodTop = 1.74;
+      ctx.moveTo(0.76, 0.96); ctx.lineTo(0.76, 1.78);
+      ctx.lineTo(1.55, 1.72); ctx.lineTo(noseX - 0.05, 1.44);
+      ctx.quadraticCurveTo(noseX + 0.06, 1.38, noseX + 0.04, 1.18);
+      ctx.lineTo(noseX, 0.96);
+    } else if (body === 'dragster') {
+      // Titan 230: alçak uzun dragster burnu + açık V8 motor bölgesi
+      hoodTop = 1.46;
+      ctx.moveTo(0.75, 0.96); ctx.lineTo(0.75, 1.52);
+      ctx.lineTo(1.55, 1.5); ctx.lineTo(1.65, 1.22);
+      ctx.lineTo(2.65, 1.22); ctx.lineTo(noseX, 1.38);
+      ctx.lineTo(noseX + 0.08, 1.12); ctx.lineTo(noseX, 0.96);
+    } else if (body === 'tracked') {
+      // Bozkurt 380: keskin köşeli zırhlı tank kaputu
+      hoodTop = 1.82;
+      ctx.moveTo(0.76, 0.96); ctx.lineTo(0.76, 1.84);
+      ctx.lineTo(noseX - 0.35, 1.82); ctx.lineTo(noseX + 0.06, 1.54);
+      ctx.lineTo(noseX + 0.02, 0.96);
+    } else if (body === 'big4wd' || body === 'heavy' || body === 'monster' || body === 'legend') {
+      // Dev ağır hizmet / canavar yüksek kaslı kaput
+      hoodTop = 1.82;
+      ctx.moveTo(0.76, 0.96); ctx.lineTo(0.76, 1.84); ctx.lineTo(noseX - 0.25, 1.78);
+      ctx.quadraticCurveTo(noseX + 0.05, 1.76, noseX + 0.06, 1.5);
+      ctx.lineTo(noseX + 0.04, 0.96);
+    } else {
+      // Bereket 65 & Kartal 100: klasik dengeli / uzun kaput
+      hoodTop = 1.68;
+      ctx.moveTo(0.78, 0.96); ctx.lineTo(0.78, 1.7); ctx.lineTo(noseX - 0.36, 1.64);
+      ctx.quadraticCurveTo(noseX + 0.02, 1.6, noseX + 0.04, 1.38); ctx.lineTo(noseX + 0.04, 0.96);
+    }
+    ctx.closePath(); ctx.fill();
+
+    // Kaput detayları, şeritler, alevler, ızgara ve farlar
     if (!isGhost) {
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0.82, 1.18, 2.1, 0.02);
-      ctx.fillStyle = '#1e1e1e'; for (let i = 0; i < 6; i++) ctx.fillRect(2.18, 1.24 + i * 0.05, 0.6, 0.025);
-      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0.85, 1.6, 1.85, 0.035);
-      ctx.fillStyle = '#f4ead2'; ctx.fillRect(0.9, 1.46, 1.2, 0.04);
+      if (body === 'canopy') {
+        // Çiftçi 50: beyaz klasik burun bandı
+        ctx.fillStyle = '#f5f2e8'; ctx.fillRect(noseX - 0.42, 1.0, 0.42, 0.68);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0.84, 1.48, noseX - 1.28, 0.07);
+      } else if (body === 'classic') {
+        // Bereket 65: ikonik kalın sarı tarla şeridi
+        ctx.fillStyle = '#ffd230'; ctx.fillRect(0.82, 1.38, noseX - 0.95, 0.12);
+        ctx.fillStyle = '#222'; ctx.fillRect(0.82, 1.35, noseX - 0.95, 0.03);
+      } else if (body === 'longnose') {
+        // Kartal 100: çift yarış şeridi
+        ctx.fillStyle = '#fff'; ctx.fillRect(0.82, 1.48, noseX - 1.02, 0.05);
+        ctx.fillStyle = '#1b1b1b'; ctx.fillRect(0.82, 1.41, noseX - 1.02, 0.05);
+      } else if (body === 'racer') {
+        // Yıldırım 150: siyah-beyaz damalı yarış şeridi (alt kenarda, yazıyı kapatmaz)
+        for (let i = 0; i < 10; i++) {
+          ctx.fillStyle = i % 2 ? '#111' : '#fff';
+          ctx.fillRect(0.85 + i * 0.2, 1.07, 0.2, 0.08);
+          ctx.fillStyle = i % 2 ? '#fff' : '#111';
+          ctx.fillRect(0.85 + i * 0.2, 0.99, 0.2, 0.08);
+        }
+      } else if (body === 'tracked') {
+        // Bozkurt 380: buz beyazı şimşek şeridi + zırh panel çizgileri
+        ctx.fillStyle = '#d4eeff';
+        poly([0.85, 1.42, 1.75, 1.48, 1.62, 1.36, 2.55, 1.42, 2.42, 1.32, 1.45, 1.28, 1.56, 1.38, 0.85, 1.34]);
+      } else if (body === 'legend') {
+        // Altın Efsane 500: jet-siyah kraliyet paneli + altın şerit
+        ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0.82, 1.24, noseX - 0.98, 0.28);
+        ctx.fillStyle = '#ffe570'; ctx.fillRect(0.82, 1.52, noseX - 0.98, 0.05);
+        ctx.fillStyle = '#ffe570'; ctx.fillRect(0.82, 1.2, noseX - 0.98, 0.04);
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0.82, 1.18, noseX - 1.0, 0.02);
+        ctx.fillStyle = '#f4ead2'; ctx.fillRect(0.9, 1.46, Math.max(0.9, noseX - 1.9), 0.04);
+      }
+
+      // Kızıl Tepe Canavarı: alev boyası
+      if (T.flames) {
+        ctx.fillStyle = '#ff6a14';
+        poly([noseX - 0.1, 1.02, noseX - 0.1, 1.55, 2.25, 1.5, 2.48, 1.36, 1.92, 1.32, 2.2, 1.18, 1.65, 1.1, 2.0, 1.02]);
+        ctx.fillStyle = '#ffd52e';
+        poly([noseX - 0.1, 1.06, noseX - 0.1, 1.42, 2.42, 1.38, 2.58, 1.26, 2.15, 1.2, 2.38, 1.1, 1.95, 1.06]);
+      }
+
+      // Dragster açık krom V8 motor bloğu
+      if (body === 'dragster') {
+        ctx.fillStyle = '#cfd8e0'; rr(1.68, 1.2, 0.95, 0.42, 0.05);
+        ctx.fillStyle = '#555'; for (let i = 0; i < 4; i++) ctx.fillRect(1.74 + i * 0.22, 1.25, 0.14, 0.3);
+      } else {
+        ctx.fillStyle = '#1e1e1e'; for (let i = 0; i < 5; i++) ctx.fillRect(noseX - 0.92, 1.2 + i * 0.05, 0.56, 0.024);
+      }
+
+      // Plaka & beygir yazısı
       if (D === 1) {
         const badge = (save.plate || 'RHF').slice(0, 8);
-        const sz = badge.length > 5 ? 0.16 : 0.22;
-        mtext(badge, 1.48, 1.25, sz, '#ffc53d');
-        mtext(String(T.hp), 1.98, 1.26, 0.12, '#f4ead2');
+        const sz = badge.length > 5 ? 0.15 : 0.2;
+        const txtCol = body === 'racer' ? '#1e1e1e' : body === 'legend' ? '#fff' : '#ffc53d';
+        mtext(badge, 1.38, body === 'dragster' ? 1.04 : 1.28, sz, txtCol);
+        mtext(String(T.hp), 1.92, body === 'dragster' ? 1.05 : 1.29, 0.12, body === 'racer' ? '#1e1e1e' : '#f4ead2');
       }
-      ctx.fillStyle = '#1a1a1a'; poly([2.98, 1.0, 3.1, 1.0, 3.08, 1.45, 2.97, 1.5]);
-      ctx.fillStyle = '#7a7a7a'; for (let i = 0; i < 7; i++) ctx.fillRect(2.99, 1.03 + i * 0.06, 0.1, 0.02);
-      ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.ellipse(2.82, 1.44, 0.09, 0.05, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,240,170,.42)'; ctx.beginPath(); ctx.ellipse(2.82, 1.44, 0.16, 0.1, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    if (T.blower) {
-      ctx.fillStyle = c('#bfbfbf'); rr(2.0, 1.6, 0.62, 0.26, 0.04);
-      ctx.fillStyle = c('#8a8a8a'); for (let i = 0; i < 4; i++) ctx.fillRect(2.05 + i * 0.15, 1.64, 0.04, 0.2);
-      ctx.fillStyle = c('#2a2a2a'); poly([2.1, 1.86, 2.55, 1.86, 2.6, 2.12, 2.05, 2.12]);
-      if (!isGhost) { ctx.fillStyle = '#c8361f'; ctx.fillRect(2.08, 2.08, 0.54, 0.05); ctx.fillStyle = '#111'; for (let i = 0; i < 3; i++) ctx.fillRect(2.15 + i * 0.15, 2.0, 0.1, 0.07); }
-    } else {
-      ctx.fillStyle = c('#2a2a2a'); ctx.fillRect(2.36, 1.62, 0.05, 0.14);
-      ctx.fillStyle = c('#4a4a4a'); rr(2.27, 1.74, 0.23, 0.14, 0.05);
+
+      // Ön ızgara & farlar
+      ctx.fillStyle = '#1a1a1a'; poly([noseX - 0.12, 1.0, noseX + 0.02, 1.0, noseX, 1.42, noseX - 0.13, 1.46]);
+      ctx.fillStyle = '#888'; for (let i = 0; i < 6; i++) ctx.fillRect(noseX - 0.1, 1.03 + i * 0.06, 0.1, 0.02);
+      if (body === 'retro') {
+        // Yuvarlak çıkıntılı klasik farlar
+        ctx.fillStyle = '#222'; ctx.fillRect(noseX - 0.16, 1.26, 0.12, 0.04);
+        ctx.fillStyle = '#333'; circ(noseX - 0.12, 1.38, 0.11);
+        ctx.fillStyle = '#fff6c8'; circ(noseX - 0.08, 1.38, 0.08);
+      } else {
+        ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.ellipse(noseX - 0.22, 1.38, 0.1, 0.055, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,240,170,.42)'; ctx.beginPath(); ctx.ellipse(noseX - 0.22, 1.38, 0.17, 0.1, 0, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
-    // egzoz (4 boruya kadar temiz aralık)
+    // Ön koruma demiri (bullbar)
+    if (T.bullbar) {
+      ctx.strokeStyle = body === 'heavy' || body === 'legend' ? c('#d8dee4') : body === 'monster' ? c('#ffc53d') : c('#1f1f1f');
+      ctx.lineWidth = 0.075;
+      ctx.beginPath();
+      ctx.moveTo(noseX + 0.02, 0.72); ctx.lineTo(noseX + 0.24, 0.78);
+      ctx.lineTo(noseX + 0.28, 1.48); ctx.lineTo(noseX + 0.04, 1.48);
+      ctx.moveTo(noseX + 0.05, 1.12); ctx.lineTo(noseX + 0.26, 1.12);
+      ctx.stroke();
+      if (!isGhost && body === 'big4wd') {
+        ctx.fillStyle = '#ffc53d'; ctx.fillRect(noseX + 0.16, 0.74, 0.12, 0.22);
+      }
+    }
+
+    // Kompresör (blower) veya hava filtresi
+    const blX = Math.min(noseX - 0.9, 2.02);
+    if (T.blower) {
+      ctx.fillStyle = c('#d0d6dc'); rr(blX, hoodTop - 0.04, 0.64, 0.28, 0.04);
+      ctx.fillStyle = c('#8a8a8a'); for (let i = 0; i < 4; i++) ctx.fillRect(blX + 0.06 + i * 0.15, hoodTop, 0.04, 0.2);
+      ctx.fillStyle = c('#2a2a2a'); poly([blX + 0.08, hoodTop + 0.24, blX + 0.56, hoodTop + 0.24, blX + 0.62, hoodTop + 0.5, blX + 0.04, hoodTop + 0.5]);
+      if (!isGhost) {
+        ctx.fillStyle = body === 'legend' ? '#ffd030' : '#c8361f';
+        ctx.fillRect(blX + 0.07, hoodTop + 0.45, 0.54, 0.06);
+        ctx.fillStyle = '#111'; for (let i = 0; i < 3; i++) ctx.fillRect(blX + 0.14 + i * 0.15, hoodTop + 0.36, 0.1, 0.08);
+      }
+    } else if (body !== 'dragster') {
+      ctx.fillStyle = c('#2a2a2a'); ctx.fillRect(noseX - 0.72, hoodTop - 0.04, 0.05, 0.14);
+      ctx.fillStyle = c('#4a4a4a'); rr(noseX - 0.81, hoodTop + 0.08, 0.23, 0.14, 0.05);
+    }
+
+    // Egzozlar (4 boruya kadar)
     const stCount = T.stacks || 1;
-    const gap = stCount >= 4 ? 0.23 : 0.3;
+    const gap = stCount >= 4 ? 0.22 : 0.28;
     for (let k = 0; k < stCount; k++) {
       const ex = 1.72 - k * gap;
       const hot = run ? Math.min(1, Math.max(0, (run.heat - 55) / 45)) : 0;
-      const pipe = isGhost ? G : (() => { const g = ctx.createLinearGradient(ex, 0, ex + 0.12, 0); g.addColorStop(0, '#6d6d6d'); g.addColorStop(0.45, '#e8e8e8'); g.addColorStop(1, '#5a5a5a'); return g; })();
-      ctx.fillStyle = pipe; ctx.fillRect(ex, 1.64, 0.12, 0.98);
+      const pipe = isGhost ? G : (() => { const g = ctx.createLinearGradient(ex, 0, ex + 0.12, 0); g.addColorStop(0, '#6d6d6d'); g.addColorStop(0.45, '#f0f0f0'); g.addColorStop(1, '#5a5a5a'); return g; })();
+      ctx.fillStyle = pipe; ctx.fillRect(ex, 1.52, 0.12, 1.12);
       ctx.fillStyle = isGhost ? G : `rgb(${40 + hot * 160},${40 + hot * 20},${35})`; rr(ex - 0.04, 1.88, 0.2, 0.42, 0.05);
       if (!isGhost) {
         ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 5; i++) ctx.fillRect(ex - 0.02, 1.93 + i * 0.075, 0.16, 0.02);
-        if (hot > 0) { ctx.fillStyle = `rgba(255,90,30,${hot * 0.55})`; ctx.fillRect(ex, 2.3, 0.12, 0.32); }
+        if (hot > 0) { ctx.fillStyle = `rgba(255,90,30,${hot * 0.55})`; ctx.fillRect(ex, 2.3, 0.12, 0.34); }
       }
       const flap = isGhost ? 0.3 : Math.min(1.4, 0.15 + thr * 1.15 + (nitroOn ? 0.2 : 0) + (thr > 0.5 ? Math.random() * 0.15 : 0));
-      ctx.save(); ctx.translate(ex + 0.12, 2.62); ctx.rotate(flap);
+      ctx.save(); ctx.translate(ex + 0.12, 2.64); ctx.rotate(flap);
       ctx.fillStyle = c('#2b2b2b'); ctx.fillRect(-0.16, 0, 0.17, 0.03); ctx.restore();
       if (!isGhost && nitroOn) {
         ctx.fillStyle = '#38d9ff';
-        poly([ex - 0.02, 2.63, ex + 0.14, 2.63, ex + 0.06 + (Math.random() - 0.5) * 0.1, 3.05 + Math.random() * 0.32]);
+        poly([ex - 0.02, 2.65, ex + 0.14, 2.65, ex + 0.06 + (Math.random() - 0.5) * 0.1, 3.08 + Math.random() * 0.32]);
         ctx.fillStyle = '#fff';
-        poly([ex + 0.02, 2.63, ex + 0.1, 2.63, ex + 0.06, 2.86 + Math.random() * 0.16]);
+        poly([ex + 0.02, 2.65, ex + 0.1, 2.65, ex + 0.06, 2.88 + Math.random() * 0.16]);
       } else if (!isGhost && thr > 0.9 && Math.random() < 0.4) {
         ctx.fillStyle = Math.random() < 0.5 ? '#ffb02e' : '#ff6a1f';
-        poly([ex + 0.01, 2.63, ex + 0.11, 2.63, ex + 0.06 + (Math.random() - 0.5) * 0.08, 2.82 + Math.random() * 0.18]);
+        poly([ex + 0.01, 2.65, ex + 0.11, 2.65, ex + 0.06 + (Math.random() - 0.5) * 0.08, 2.84 + Math.random() * 0.18]);
       }
     }
 
+    // Sürücü (dragster kasklı yarışçı, diğerleri şapkalı çiftçi)
     const driver = () => {
-      ctx.fillStyle = '#2b5fa8'; rr(-0.3, 1.82, 0.46, 0.5, 0.12);
-      ctx.fillStyle = '#f2c79b'; circ(-0.05, 2.44, 0.13);
-      ctx.fillStyle = '#ffc53d'; poly([-0.2, 2.5, 0.08, 2.5, 0.22, 2.47, 0.22, 2.53, 0.08, 2.6, -0.18, 2.62]);
-      ctx.strokeStyle = '#f2c79b'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(0.05, 2.18); ctx.lineTo(0.32, 2.17); ctx.stroke();
+      ctx.fillStyle = body === 'dragster' ? '#c8361f' : '#2b5fa8'; rr(-0.3, 1.82, 0.46, 0.5, 0.12);
+      if (body === 'dragster') {
+        ctx.fillStyle = '#f4f4f4'; circ(-0.04, 2.45, 0.16);
+        ctx.fillStyle = '#182436'; rr(-0.02, 2.41, 0.16, 0.09, 0.03);
+      } else {
+        ctx.fillStyle = '#f2c79b'; circ(-0.05, 2.44, 0.13);
+        ctx.fillStyle = '#ffc53d'; poly([-0.2, 2.5, 0.08, 2.5, 0.22, 2.47, 0.22, 2.53, 0.08, 2.6, -0.18, 2.62]);
+      }
+      ctx.strokeStyle = body === 'dragster' ? '#c8361f' : '#f2c79b'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(0.05, 2.18); ctx.lineTo(0.32, 2.17); ctx.stroke();
       ctx.strokeStyle = '#222'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.42, 1.95); ctx.lineTo(0.33, 2.2); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0.33, 2.2, 0.05, 0.14, -0.5, 0, Math.PI * 2); ctx.stroke();
     };
-    if (!T.cab) {
+
+    // ---------- KABİN / TENTE / ROLL-CAGE ----------
+    if (body === 'dragster') {
+      // Titan 230: Açık yarış roll-cage boru kafes!
+      ctx.fillStyle = lo; poly([-0.68, 1.15, 0.78, 1.15, 0.78, 1.66, -0.68, 1.66]);
+      ctx.fillStyle = c('#222'); rr(-0.42, 1.66, 0.48, 0.14, 0.04); rr(-0.5, 1.66, 0.1, 0.58, 0.04);
+      if (!isGhost) driver();
+      ctx.strokeStyle = c('#e6edf5'); ctx.lineWidth = 0.085;
+      ctx.beginPath();
+      ctx.moveTo(-0.68, 1.6); ctx.lineTo(-0.62, 2.78); ctx.lineTo(0.48, 2.78); ctx.lineTo(0.76, 1.62);
+      ctx.moveTo(-0.62, 2.78); ctx.lineTo(0.28, 1.64);
+      ctx.stroke();
+    } else if (body === 'canopy') {
+      // Çiftçi 50: Açık gövde + 4 direkli güneşlik tente!
+      ctx.fillStyle = lo; poly([-0.7, 1.15, 0.8, 1.15, 0.8, 1.72, -0.7, 1.72]);
+      ctx.fillStyle = c('#222'); rr(-0.42, 1.72, 0.5, 0.12, 0.04); rr(-0.5, 1.72, 0.1, 0.55, 0.04);
+      ctx.strokeStyle = c('#222'); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(0.78, 1.65); ctx.lineTo(0.42, 1.95); ctx.stroke();
+      if (!isGhost) driver();
+      ctx.fillStyle = c('#3a3a3a');
+      ctx.fillRect(-0.7, 1.55, 0.07, 1.25); ctx.fillRect(0.62, 1.55, 0.07, 1.25);
+      // tente çatısı (krem-beyaz)
+      ctx.fillStyle = c('#fff3dc'); rr(-0.92, 2.76, 1.82, 0.14, 0.05);
+      ctx.fillStyle = paint; ctx.fillRect(-0.9, 2.76, 1.78, 0.05);
+    } else if (!T.cab) {
+      // Tosun 35: Açık klasik kasa + arka devrilme demiri
       ctx.fillStyle = lo; poly([-0.7, 1.15, 0.8, 1.15, 0.8, 1.72, -0.7, 1.72]);
       ctx.fillStyle = c('#222'); rr(-0.42, 1.72, 0.5, 0.12, 0.04); rr(-0.5, 1.72, 0.1, 0.55, 0.04);
       ctx.strokeStyle = c('#222'); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(0.78, 1.65); ctx.lineTo(0.42, 1.95); ctx.stroke();
       if (!isGhost) driver();
       ctx.fillStyle = black;
-      ctx.fillRect(-0.74, 1.4, 0.1, 1.45); ctx.fillRect(-0.74, 2.75, 0.55, 0.1);
-      ctx.beginPath(); ctx.arc(-0.24, 2.75, 0.1, 0, Math.PI / 2); ctx.lineTo(-0.24, 2.75); ctx.fill();
+      ctx.fillRect(-0.74, 1.4, 0.1, 1.42); ctx.fillRect(-0.74, 2.72, 0.5, 0.1);
       ctx.fillStyle = c('#ffc53d'); ctx.fillRect(-0.74, 2.2, 0.1, 0.06);
     } else {
+      // Kabinli modeller (spor eğimli vs klasik dik cam)
+      const sporty = body === 'sloped' || body === 'racer' || body === 'tracked' || body === 'legend';
+      const cabTop = sporty ? 2.74 : 2.82;
       ctx.fillStyle = lo; poly([-0.7, 1.15, 0.8, 1.15, 0.8, 1.9, -0.7, 1.9]);
       if (!isGhost) {
         driver();
-        const gl = ctx.createLinearGradient(-0.6, 2.7, 0.7, 1.9); gl.addColorStop(0, 'rgba(200,235,255,.55)'); gl.addColorStop(1, 'rgba(120,170,200,.35)');
-        ctx.fillStyle = gl; poly([-0.62, 1.9, 0.74, 1.9, 0.63, 2.76, -0.62, 2.76]);
-        ctx.fillStyle = 'rgba(255,255,255,.35)'; poly([0.2, 2.76, 0.38, 2.76, 0.0, 1.9, -0.18, 1.9]);
+        const gl = ctx.createLinearGradient(-0.6, cabTop, 0.7, 1.9);
+        gl.addColorStop(0, sporty ? 'rgba(90,145,185,.65)' : 'rgba(200,235,255,.55)');
+        gl.addColorStop(1, sporty ? 'rgba(35,65,95,.55)' : 'rgba(120,170,200,.35)');
+        ctx.fillStyle = gl; poly([-0.62, 1.9, 0.74, 1.9, sporty ? 0.52 : 0.63, cabTop, -0.62, cabTop]);
+        ctx.fillStyle = 'rgba(255,255,255,.32)'; poly([0.16, cabTop, 0.34, cabTop, 0.0, 1.9, -0.18, 1.9]);
       }
       ctx.fillStyle = black;
-      poly([-0.72, 1.88, -0.6, 1.88, -0.6, 2.8, -0.72, 2.8]);
-      poly([0.7, 1.88, 0.82, 1.88, 0.7, 2.8, 0.59, 2.8]);
+      poly([-0.72, 1.88, -0.6, 1.88, -0.6, cabTop + 0.04, -0.72, cabTop + 0.04]);
+      poly([0.7, 1.88, 0.82, 1.88, sporty ? 0.59 : 0.7, cabTop + 0.04, sporty ? 0.48 : 0.59, cabTop + 0.04]);
       ctx.fillRect(-0.72, 1.86, 1.54, 0.05);
-      if (!isGhost) { ctx.fillRect(0.02, 1.9, 0.04, 0.86); ctx.fillStyle = '#999'; ctx.fillRect(-0.05, 2.05, 0.06, 0.03); }
-      ctx.fillStyle = hi; rr(-0.85, 2.78, 1.75, 0.17, 0.06);
-      if (!isGhost) { ctx.fillStyle = '#f4ead2'; rr(-0.8, 2.9, 1.6, 0.06, 0.03); }
+      if (!isGhost) { ctx.fillRect(0.02, 1.9, 0.04, cabTop - 1.9); ctx.fillStyle = '#999'; ctx.fillRect(-0.05, 2.05, 0.06, 0.03); }
+      // tavan
+      ctx.fillStyle = body === 'longnose' || body === 'racer' ? black : hi;
+      rr(-0.85, cabTop, 1.72, 0.17, 0.06);
+      if (!isGhost) { ctx.fillStyle = body === 'legend' ? '#ffe570' : '#f4ead2'; rr(-0.8, cabTop + 0.11, 1.58, 0.06, 0.03); }
+
+      // Arka yarış kanadı (spoiler: Yıldırım 150 & Altın Efsane 500)
+      if (T.spoiler) {
+        ctx.fillStyle = black;
+        ctx.fillRect(-0.84, cabTop + 0.12, 0.08, 0.24);
+        ctx.fillStyle = body === 'legend' ? c('#ffc53d') : paint;
+        poly([-1.2, cabTop + 0.44, -0.58, cabTop + 0.3, -0.58, cabTop + 0.22, -1.2, cabTop + 0.32]);
+      }
+
+      // Kral tacı amblemi (Altın Efsane 500)
+      if (!isGhost && body === 'legend') {
+        ctx.fillStyle = '#ffe55c';
+        poly([-0.24, cabTop + 0.18, 0.24, cabTop + 0.18, 0.28, cabTop + 0.44, 0.12, cabTop + 0.32, 0.0, cabTop + 0.48, -0.12, cabTop + 0.32, -0.28, cabTop + 0.44]);
+      }
+
+      // Tepe lambası / LED bar
       const blink = !isGhost && run && run.state === 'run' && Math.sin(performance.now() / 110) > 0;
-      ctx.fillStyle = c(blink ? '#ffb02e' : '#c97a12'); ctx.beginPath(); ctx.arc(-0.5, 2.96, 0.08, 0, Math.PI); ctx.fill();
-      if (blink) { ctx.fillStyle = 'rgba(255,176,46,.35)'; circ(-0.5, 3.0, 0.2); }
-      ctx.fillStyle = black; ctx.fillRect(0.78, 2.55, 0.2, 0.03); ctx.fillRect(0.95, 2.4, 0.06, 0.2);
-      if (!isGhost) { ctx.fillStyle = '#f4ead2'; ctx.fillRect(0.5, 2.82, 0.22, 0.06); }
+      if (body === 'tracked' || body === 'monster') {
+        ctx.fillStyle = c('#222'); rr(0.15, cabTop + 0.17, 0.52, 0.1, 0.03);
+        ctx.fillStyle = c('#e8f7ff'); ctx.fillRect(0.2, cabTop + 0.19, 0.42, 0.06);
+      } else {
+        ctx.fillStyle = c(blink ? '#ffb02e' : '#c97a12'); ctx.beginPath(); ctx.arc(-0.5, cabTop + 0.18, 0.08, 0, Math.PI); ctx.fill();
+        if (blink) { ctx.fillStyle = 'rgba(255,176,46,.35)'; circ(-0.5, cabTop + 0.22, 0.2); }
+      }
+      ctx.fillStyle = black; ctx.fillRect(0.76, 2.52, 0.2, 0.03); ctx.fillRect(0.93, 2.38, 0.06, 0.2);
+      if (!isGhost) { ctx.fillStyle = '#f4ead2'; ctx.fillRect(0.45, cabTop + 0.04, 0.22, 0.06); }
     }
 
+    // Çeki demiri
     ctx.strokeStyle = steel; ctx.lineWidth = 0.08;
     ctx.beginPath(); ctx.moveTo(-0.35, 1.0); ctx.lineTo(-0.95, 0.7); ctx.moveTo(-0.3, 0.55); ctx.lineTo(-0.95, 0.62); ctx.stroke();
     ctx.fillStyle = c('#2a2a2a'); ctx.fillRect(-1.1, 0.46, 0.85, 0.12);
     ctx.fillStyle = c('#777'); circ(HITCH.x, HITCH.y, 0.05);
 
+    // Ön ağırlık çantaları
     const fw = isGhost ? 3 : save.lv.agirlik;
-    ctx.fillStyle = steel; ctx.fillRect(3.08, 0.72, 0.12, 0.42);
+    ctx.fillStyle = steel; ctx.fillRect(noseX + 0.02, 0.72, 0.1, 0.4);
     for (let i = 0; i < fw; i++) {
-      const wx = 3.18 + i * 0.12;
-      ctx.fillStyle = c(i % 2 ? '#3d3d3d' : '#474747'); rr(wx, 0.66, 0.11, 0.5, 0.025);
-      ctx.fillStyle = c('#2a2a2a'); ctx.fillRect(wx + 0.02, 1.16, 0.07, 0.06);
+      const wx = noseX + 0.11 + i * 0.11;
+      ctx.fillStyle = c(i % 2 ? '#3d3d3d' : '#474747'); rr(wx, 0.66, 0.1, 0.48, 0.025);
+      ctx.fillStyle = c('#2a2a2a'); ctx.fillRect(wx + 0.02, 1.14, 0.06, 0.06);
     }
-    ctx.restore();
+    ctx.restore(); // titreşim sonu
 
-    if (T.duals && !isGhost) {
-      ctx.save(); ctx.translate(0.16, 0.02); wheel(0, RR, RR, wheelA + 0.2, isGhost, true, c);
-      ctx.fillStyle = 'rgba(0,0,0,.35)'; circ(0, RR, RR); ctx.restore();
+    // Arka teker VEYA Tank Paleti!
+    if (T.tracked) {
+      drawCrawlerTrack(0, rrR, wheelA, isGhost, c);
+    } else {
+      if (T.duals && !isGhost) {
+        ctx.save(); ctx.translate(0.16, 0.02); wheel(0, rrR, rrR, wheelA + 0.2, isGhost, true, c);
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; circ(0, rrR, rrR); ctx.restore();
+      }
+      wheel(0, rrR, rrR, wheelA, isGhost, true, c);
     }
-    wheel(0, RR, RR, wheelA, isGhost, true, c);
-    wheel(WB, FR, FR, frontA, isGhost, false, c);
+    wheel(wb, frR, frR, frontA, isGhost, frR > 0.6, c);
 
-    ctx.fillStyle = paint;
-    ctx.beginPath(); ctx.arc(0, RR, 1.06, 0.12, Math.PI - 0.05); ctx.arc(0, RR, 0.97, Math.PI - 0.05, 0.12, true); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = lo; ctx.beginPath(); ctx.arc(0, RR, 0.99, 0.12, Math.PI - 0.05); ctx.arc(0, RR, 0.97, Math.PI - 0.05, 0.12, true); ctx.closePath(); ctx.fill();
-    if (!isGhost) {
-      ctx.fillStyle = '#ff9a2e'; ctx.fillRect(0.95, 1.08, 0.08, 0.1);
-      ctx.fillStyle = '#1e1e1e'; ctx.fillRect(-1.07, 0.35, 0.06, 0.55);
+    // Çamurluklar (teker çapına tam uyumlu)
+    if (!T.tracked) {
+      ctx.fillStyle = paint;
+      ctx.beginPath(); ctx.arc(0, rrR, rrR + 0.21, 0.12, Math.PI - 0.05); ctx.arc(0, rrR, rrR + 0.12, Math.PI - 0.05, 0.12, true); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = lo;
+      ctx.beginPath(); ctx.arc(0, rrR, rrR + 0.14, 0.12, Math.PI - 0.05); ctx.arc(0, rrR, rrR + 0.12, Math.PI - 0.05, 0.12, true); ctx.closePath(); ctx.fill();
+      if (!isGhost) {
+        ctx.fillStyle = '#ff9a2e'; ctx.fillRect(rrR + 0.1, rrR + 0.22, 0.08, 0.1);
+        ctx.fillStyle = '#1e1e1e'; ctx.fillRect(-rrR - 0.22, 0.35, 0.06, 0.55);
+      }
+    } else {
+      // Palet üstü zırhlı çamurluk
+      ctx.fillStyle = paint; poly([-1.15, 1.38, 1.15, 1.38, 0.95, 1.54, -0.95, 1.54]);
     }
-    ctx.fillStyle = paint;
-    ctx.beginPath(); ctx.arc(WB, FR, 0.55, 0.35, Math.PI - 0.6); ctx.arc(WB, FR, 0.5, Math.PI - 0.6, 0.35, true); ctx.closePath(); ctx.fill();
+    if (body !== 'dragster') {
+      ctx.fillStyle = paint;
+      ctx.beginPath(); ctx.arc(wb, frR, frR + 0.11, 0.35, Math.PI - 0.6); ctx.arc(wb, frR, frR + 0.05, Math.PI - 0.6, 0.35, true); ctx.closePath(); ctx.fill();
+    }
     ctx.restore();
     return { hx, hy };
   }
