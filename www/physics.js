@@ -1,6 +1,7 @@
 // Traktör Çekişme — saf fizik modülü (çizimden bağımsız, testte de kullanılır)
 (function (root) {
   const TRACK = 100; // metre, tam çekiş
+  const TUG_GOAL = 6.0; // halat çekişmede kazanma mesafesi (metre)
 
   const LOADS = [
     { id: 'hafif', name: 'Hafif', ton: 6, w: 10, mult: 1.0 },
@@ -8,6 +9,14 @@
     { id: 'agir', name: 'Ağır', ton: 12, w: 16, mult: 2.4 },
     { id: 'cokagir', name: 'Çok ağır', ton: 16, w: 21, mult: 3.4 },
     { id: 'canavar', name: 'Canavar', ton: 22, w: 28, mult: 4.8 },
+  ];
+
+  // Pist / hava koşulları: tutuş, soğutma ve ödül çarpanını etkiler
+  const WEATHERS = [
+    { id: 'gunesli', name: 'Güneşli', icon: '☀️', desc: 'Dengeli toprak pist', grip: 1.0, cool: 1.0, mult: 1.0 },
+    { id: 'gunbatimi', name: 'Gün Batımı', icon: '🌅', desc: 'Sıkı toprak · çabuk ısınır', grip: 1.06, cool: 0.86, mult: 1.15 },
+    { id: 'yagmur', name: 'Yağmurlu', icon: '🌧️', desc: 'Kaygan çamur · serin motor', grip: 0.84, cool: 1.24, mult: 1.25 },
+    { id: 'gece', name: 'Gece Arenası', icon: '🌙', desc: 'Sert gece pisti · projektörler', grip: 1.08, cool: 1.12, mult: 1.3 },
   ];
 
   // 10 traktör: ucuzdan pahalıya. Taban değerler; garaj parçaları bunların üstüne eklenir.
@@ -30,34 +39,82 @@
     { id: 'lastik', name: 'Lastik', desc: 'Daha az patinaj', max: 5, cost: [70, 220, 520, 1000] },
     { id: 'agirlik', name: 'Ön ağırlık', desc: 'Daha az şaha kalkma', max: 5, cost: [50, 160, 400, 800] },
     { id: 'sogutma', name: 'Soğutma', desc: 'Motor geç ısınır', max: 5, cost: [50, 160, 400, 800] },
+    { id: 'turbo', name: 'Turbo (NOS)', desc: 'Daha uzun ve güçlü turbo', max: 5, cost: [90, 260, 640, 1300] },
   ];
+
+  // Başarımlar / Görevler
+  const MISSIONS = [
+    { id: 'first_full', name: 'İlk Tam Çekiş', desc: 'Herhangi bir yükte 100 m tamamla', reward: 150 },
+    { id: 'cool_driver', name: 'Soğukkanlı Şoför', desc: 'Motor 75° üstüne çıkmadan 60 m geç', reward: 200 },
+    { id: 'perfect_3', name: 'Kalkış Ustası', desc: '3 kez Mükemmel Kalkış yap', reward: 250 },
+    { id: 'rain_80', name: 'Çamur Aslanı', desc: 'Yağmurlu pistte 80 m geç', reward: 300 },
+    { id: 'night_full', name: 'Gece Şövalyesi', desc: 'Gece Arenasında tam çekiş yap', reward: 400 },
+    { id: 'turbo_full', name: 'Turbo Canavarı', desc: 'Turbo kullanarak tam çekiş tamamla', reward: 300 },
+    { id: 'heavy_full', name: 'Ağır Siklet', desc: 'Ağır veya daha zor yükte tam çekiş', reward: 500 },
+    { id: 'collect_3', name: 'Garaj Tutkunu', desc: 'Toplam 3 traktöre sahip ol', reward: 400 },
+    { id: 'league_3', name: 'Lig Yükselişi', desc: 'Kızıl Tepe Liginde 3 rakip yen', reward: 500 },
+    { id: 'vs_play', name: 'Dostluk Maçı', desc: '1 kez 2 Kişilik VS maçı tamamla', reward: 200 },
+  ];
+
+  // her traktör seviyesinin tabana eklediği
+  const TB = { power: 5.5, grip: 0.12, front: 3.2, cool: 0.12, turbo: 0.08 };
 
   function stats(lv, tr) {
     const i = Math.max(0, Math.min(TRACTORS.length - 1, tr | 0));
+    const tLv = (lv && lv.turbo) || 1;
     return {
-      power: 30 + i * TB.power + (lv.motor - 1) * 6,
-      grip: 1 + i * TB.grip + (lv.lastik - 1) * 0.16,
-      front: 13 + i * TB.front + (lv.agirlik - 1) * 3.2,
-      cool: 1 + i * TB.cool + (lv.sogutma - 1) * 0.3,
+      power: 30 + i * TB.power + ((lv.motor || 1) - 1) * 6,
+      grip: 1 + i * TB.grip + ((lv.lastik || 1) - 1) * 0.16,
+      front: 13 + i * TB.front + ((lv.agirlik || 1) - 1) * 3.2,
+      cool: 1 + i * TB.cool + ((lv.sogutma || 1) - 1) * 0.3,
+      turbo: 1 + i * TB.turbo + (tLv - 1) * 0.24,
     };
   }
-  // her traktör seviyesinin tabana eklediği
-  const TB = { power: 5.5, grip: 0.12, front: 3.2, cool: 0.12 };
 
-  function newRun() {
-    return { x: 0, v: 0, thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, t: 0, still: 0, state: 'run', mud: 1 };
+  function newRun(launchBonus) {
+    return {
+      x: 0, v: 0, thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, t: 0, still: 0,
+      state: 'run', mud: 1,
+      nitro: 100, nitroOn: false, usedTurbo: false,
+      launchBonus: launchBonus || 0, // 0, 0.5 (iyi), 1.0 (mükemmel)
+      maxHeat: 0, maxPitch: 0, maxV: 0,
+    };
   }
 
-  // Bir fizik adımı. hold: gaz basılı mı. Döner: run nesnesi (state: run|full|stop|flip|blow)
-  function step(r, hold, dt, st, load) {
+  // Bir fizik adımı. hold: gaz basılı mı. opt: { turbo, weather }
+  // Döner: run nesnesi (state: run|full|stop|flip|blow)
+  function step(r, hold, dt, st, load, opt) {
     if (r.state !== 'run') return r;
     r.t += dt;
-    r.thr += ((hold ? 1 : 0) - r.thr) * Math.min(1, dt * (hold ? 2.2 : 4.5));
+    const wGrip = opt && opt.weather ? opt.weather.grip : 1;
+    const wCool = opt && opt.weather ? opt.weather.cool : 1;
+    const wantTurbo = !!(opt && opt.turbo);
 
-    const feng = st.power * r.thr / (1 + r.v * 0.16);
+    r.thr += ((hold ? 1 : 0) - r.thr) * Math.min(1, dt * (hold ? 2.3 : 4.5));
+
+    // Turbo / NOS
+    const canNitro = wantTurbo && hold && r.nitro > 0.5;
+    r.nitroOn = canNitro;
+    let boost = 1;
+    if (canNitro) {
+      const tStat = st.turbo || 1;
+      boost = Math.min(1.65, 1.42 + (tStat - 1) * 0.09);
+      r.nitro = Math.max(0, r.nitro - (30 / tStat) * dt);
+      r.usedTurbo = true;
+    }
+
+    // Mükemmel kalkış bonusu (ilk 1.8 saniye)
+    let launchMult = 1;
+    if (r.launchBonus > 0 && r.t < 1.8 && hold) {
+      const fade = 1 - r.t / 1.8;
+      launchMult = 1 + r.launchBonus * 0.24 * fade;
+    }
+
+    const feng = st.power * r.thr * boost * launchMult / (1 + r.v * 0.16);
     // çamur yer yer daha kaygan
     r.mud = 0.86 + 0.14 * Math.sin(r.x * 0.45) * Math.sin(r.x * 0.13 + 1);
-    const tract = st.grip * (24 + r.pitch * 26) * r.mud;
+    const nitroTract = canNitro ? 1.38 : 1;
+    const tract = st.grip * wGrip * nitroTract * (24 + r.pitch * 26) * r.mud * (r.launchBonus > 0 && r.t < 1.8 ? 1 + r.launchBonus * 0.18 : 1);
     let fdel = feng;
     let slip = 0;
     if (feng > tract) {
@@ -76,28 +133,126 @@
     const net = fdel - fsled - froll;
     r.v = Math.max(0, r.v + (net / M) * dt);
     r.x += r.v * dt;
+    if (r.v > r.maxV) r.maxV = r.v;
 
-    // şaha kalkma
-    const pt = Math.max(0, (fdel - st.front) * 0.05);
+    // şaha kalkma (turbo sırasında denge çubuğu hafif destek verir)
+    const pt = Math.max(0, (fdel - st.front) * (r.nitroOn ? 0.042 : 0.05));
     r.pv += ((pt - r.pitch) * 13 - r.pv * 3.0) * dt;
     r.pitch += r.pv * dt;
     if (r.pitch < 0) { r.pitch = 0; if (r.pv < 0) r.pv = -r.pv * 0.25; }
-    if (r.pitch > 0.82) { r.state = 'flip'; return r; }
+    if (r.pitch > r.maxPitch) r.maxPitch = r.pitch;
+    if (r.pitch > 0.82) { r.nitroOn = false; r.state = 'flip'; return r; }
 
     // ısı
-    if (r.thr > 0.72) r.heat += (r.thr - 0.72) * 42 * dt / st.cool;
-    else r.heat = Math.max(0, r.heat - 18 * dt);
-    if (r.heat >= 100) { r.heat = 100; r.state = 'blow'; return r; }
+    const effCool = st.cool * wCool;
+    if (r.thr > 0.72 || r.nitroOn) {
+      const baseHeat = r.thr > 0.72 ? (r.thr - 0.72) * 42 : 0;
+      const nitroHeat = r.nitroOn ? 6 : 0;
+      r.heat += (baseHeat + nitroHeat) * dt / effCool;
+    } else {
+      r.heat = Math.max(0, r.heat - 18 * wCool * dt);
+    }
+    if (r.heat > r.maxHeat) r.maxHeat = r.heat;
+    if (r.heat >= 100) { r.heat = 100; r.nitroOn = false; r.state = 'blow'; return r; }
 
-    if (r.x >= TRACK) { r.x = TRACK; r.state = 'full'; return r; }
-    if (r.x > 3 && r.v < 0.35) { r.still += dt; if (r.still > 1.5) r.state = 'stop'; }
+    if (r.x >= TRACK) { r.x = TRACK; r.nitroOn = false; r.state = 'full'; return r; }
+    if (r.x > 3 && r.v < 0.35) { r.still += dt; if (r.still > 1.5) { r.nitroOn = false; r.state = 'stop'; } }
     else r.still = 0;
-    if (r.t > 45) r.state = 'stop';
+    if (r.t > 45) { r.nitroOn = false; r.state = 'stop'; }
     return r;
   }
 
-  function coins(dist, load, full) {
-    return Math.round(dist * load.mult + (full ? 50 * load.mult : 0));
+  function coins(dist, load, full, weather) {
+    const wm = weather ? weather.mult : 1;
+    return Math.round((dist * load.mult + (full ? 50 * load.mult : 0)) * wm);
+  }
+
+  // ---------- Halat Çekişme (2 Kişilik Kafa Kafaya VS) ----------
+  function newTugPlayer() {
+    return { thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, nitro: 100, nitroOn: false, state: 'run' };
+  }
+  function newTug() {
+    return { pos: 0, v: 0, t: 0, winner: -1, reason: '', tension: 0, P: [newTugPlayer(), newTugPlayer()] };
+  }
+
+  // pos < 0: Kırmızı (P0) sola çeker, pos <= -TUG_GOAL -> P0 kazanır
+  // pos > 0: Mavi (P1) sağa çeker, pos >= +TUG_GOAL -> P1 kazanır
+  function stepTug(tug, holds, turbos, dt, st, weather) {
+    if (tug.winner >= 0) return tug;
+    tug.t += dt;
+    const wGrip = weather ? weather.grip : 1;
+    const wCool = weather ? weather.cool : 1;
+    const forces = [0, 0];
+
+    for (let i = 0; i < 2; i++) {
+      const p = tug.P[i];
+      const hold = !!holds[i];
+      const wantT = !!turbos[i];
+      p.thr += ((hold ? 1 : 0) - p.thr) * Math.min(1, dt * (hold ? 2.6 : 4.8));
+      p.nitroOn = wantT && hold && p.nitro > 0.5;
+      let boost = 1;
+      if (p.nitroOn) {
+        const tStat = st.turbo || 1;
+        boost = Math.min(1.65, 1.42 + (tStat - 1) * 0.09);
+        p.nitro = Math.max(0, p.nitro - (34 / tStat) * dt);
+      } else if (p.nitro < 100 && !hold) {
+        p.nitro = Math.min(100, p.nitro + 8 * dt);
+      }
+
+      const dirV = i === 0 ? -tug.v : tug.v;
+      const speedTerm = Math.max(0, dirV);
+      const feng = st.power * p.thr * boost / (1 + speedTerm * 0.2);
+      const mud = 0.9 + 0.1 * Math.sin((tug.pos + i * 3) * 0.9);
+      const tract = st.grip * wGrip * (p.nitroOn ? 1.38 : 1) * (23 + p.pitch * 24) * mud;
+      let fdel = feng;
+      let slip = 0;
+      if (feng > tract) {
+        slip = (feng - tract) / tract;
+        fdel = tract * (1 - Math.min(0.45, slip * 0.6));
+        p.sink = Math.min(1, p.sink + slip * dt * 0.45);
+      } else {
+        p.sink = Math.max(0, p.sink - dt * 0.08);
+      }
+      p.slip = slip;
+      forces[i] = Math.max(0, fdel - p.sink * 4);
+
+      // şaha kalkma
+      const pt = Math.max(0, (fdel - st.front) * (p.nitroOn ? 0.04 : 0.048));
+      p.pv += ((pt - p.pitch) * 13 - p.pv * 3.0) * dt;
+      p.pitch += p.pv * dt;
+      if (p.pitch < 0) { p.pitch = 0; if (p.pv < 0) p.pv = -p.pv * 0.25; }
+      if (p.pitch > 0.82) {
+        p.state = 'flip'; p.nitroOn = false;
+        tug.winner = 1 - i; tug.reason = 'flip';
+        return tug;
+      }
+
+      // ısı
+      const effCool = st.cool * wCool;
+      if (p.thr > 0.72 || p.nitroOn) {
+        const baseHeat = p.thr > 0.72 ? (p.thr - 0.72) * 44 : 0;
+        const nitroHeat = p.nitroOn ? 7 : 0;
+        p.heat += (baseHeat + nitroHeat) * dt / effCool;
+      } else {
+        p.heat = Math.max(0, p.heat - 20 * wCool * dt);
+      }
+      if (p.heat >= 100) {
+        p.heat = 100; p.state = 'blow'; p.nitroOn = false;
+        tug.winner = 1 - i; tug.reason = 'blow';
+        return tug;
+      }
+    }
+
+    tug.tension = Math.min(1, (forces[0] + forces[1]) / (st.power * 1.4));
+    // P1 sağa (+), P0 sola (-) çeker
+    const net = (forces[1] - forces[0]) - tug.v * 3.8;
+    const M = 10;
+    tug.v += (net / M) * dt;
+    tug.pos += tug.v * dt;
+
+    if (tug.pos <= -TUG_GOAL) { tug.pos = -TUG_GOAL; tug.winner = 0; tug.reason = 'pull'; }
+    else if (tug.pos >= TUG_GOAL) { tug.pos = TUG_GOAL; tug.winner = 1; tug.reason = 'pull'; }
+    return tug;
   }
 
   // Yapay zekâ sürücü: ısı/şaha kalkma eşiğinde gazı bırakır, soğuyunca yine basar.
@@ -120,16 +275,16 @@
 
   // Lig rakipleri (kurgusal). tr: traktör sırası, lv: garaj seviyeleri [motor, lastik, ön ağırlık, soğutma]
   const RIVALS = [
-    { name: 'Köylü Hasan', color: '#3f8f3a', tr: 0, lv: [1, 1, 1, 1], load: 0, ai: { h: 65, p: 0.3, r: 40 }, prize: 100 },
-    { name: 'Ayşe Abla', color: '#2f6fc0', tr: 1, lv: [1, 2, 1, 2], load: 1, ai: { h: 95, p: 0.4, r: 94.5 }, prize: 200 },
-    { name: 'Çamurcu Rıza', color: '#8a5a2b', tr: 2, lv: [2, 2, 2, 2], load: 1, ai: { h: 60, p: 0.35, r: 59.5 }, prize: 350 },
-    { name: 'Kara Mehmet', color: '#4a4a4a', tr: 3, lv: [2, 3, 2, 3], load: 2, ai: { h: 75, p: 0.35, r: 65 }, prize: 550 },
-    { name: 'Fırtına Elif', color: '#8a4fd1', tr: 4, lv: [3, 3, 3, 3], load: 2, ai: { h: 30, p: 0.7, r: 5 }, prize: 800 },
-    { name: 'Demir Yusuf', color: '#7a8a99', tr: 5, lv: [3, 4, 3, 4], load: 3, ai: { h: 85, p: 0.6, r: 75 }, prize: 1200 },
-    { name: 'Usta Zeynep', color: '#e08a1e', tr: 7, lv: [4, 4, 4, 4], load: 3, ai: { h: 40, p: 0.75, r: 15 }, prize: 1800 },
-    { name: 'Kızıl Tepe Şampiyonu', color: '#ffc53d', tr: 9, lv: [5, 5, 5, 5], load: 4, ai: { h: 30, p: 0.45, r: 20 }, prize: 3000 },
+    { name: 'Köylü Hasan', color: '#3f8f3a', tr: 0, lv: [1, 1, 1, 1], load: 0, weather: 0, ai: { h: 65, p: 0.3, r: 40 }, prize: 120, quote: 'İlk çamura hoş geldin genç!' },
+    { name: 'Ayşe Abla', color: '#2f6fc0', tr: 1, lv: [1, 2, 1, 2], load: 1, weather: 0, ai: { h: 95, p: 0.4, r: 94.5 }, prize: 240, quote: 'Motoru yakmadan yetiş bakalım.' },
+    { name: 'Çamurcu Rıza', color: '#8a5a2b', tr: 2, lv: [2, 2, 2, 2], load: 1, weather: 2, ai: { h: 60, p: 0.35, r: 59.5 }, prize: 400, quote: 'Yağmurda bu çamur benim evim!' },
+    { name: 'Kara Mehmet', color: '#4a4a4a', tr: 3, lv: [2, 3, 2, 3], load: 2, weather: 1, ai: { h: 75, p: 0.35, r: 65 }, prize: 620, quote: 'Gün batımında hararet affetmez.' },
+    { name: 'Fırtına Elif', color: '#8a4fd1', tr: 4, lv: [3, 3, 3, 3], load: 2, weather: 2, ai: { h: 30, p: 0.7, r: 5 }, prize: 900, quote: 'Patinajsız çekiş sanattır!' },
+    { name: 'Demir Yusuf', color: '#7a8a99', tr: 5, lv: [3, 4, 3, 4], load: 3, weather: 3, ai: { h: 85, p: 0.6, r: 75 }, prize: 1350, quote: 'Gece projektörleri altında görüşelim.' },
+    { name: 'Usta Zeynep', color: '#e08a1e', tr: 7, lv: [4, 4, 4, 4], load: 3, weather: 1, ai: { h: 40, p: 0.75, r: 15 }, prize: 2000, quote: 'Çift tekerle yere yapışırım!' },
+    { name: 'Kızıl Tepe Şampiyonu', color: '#ffc53d', tr: 9, lv: [5, 5, 5, 5], load: 4, weather: 3, ai: { h: 30, p: 0.45, r: 20 }, prize: 3500, quote: 'Canavar yükünü 100 metreye götürebilir misin?' },
   ];
-  function rivalLv(rv) { return { motor: rv.lv[0], lastik: rv.lv[1], agirlik: rv.lv[2], sogutma: rv.lv[3] }; }
+  function rivalLv(rv) { return { motor: rv.lv[0], lastik: rv.lv[1], agirlik: rv.lv[2], sogutma: rv.lv[3], turbo: 1 }; }
   function rivalRun(rv) { return botRun(rivalLv(rv), LOADS[rv.load], rv.ai, rv.tr); }
 
   // Kim kazandı? İkisi de tam çektiyse süre, yoksa mesafe belirler.
@@ -140,7 +295,10 @@
     return a.x > b.x;
   }
 
-  const api = { TRACK, LOADS, UPGRADES, TRACTORS, RIVALS, stats, newRun, step, coins, botRun, rivalLv, rivalRun, beats };
+  const api = {
+    TRACK, TUG_GOAL, LOADS, WEATHERS, UPGRADES, TRACTORS, RIVALS, MISSIONS,
+    stats, newRun, step, coins, newTug, stepTug, botRun, rivalLv, rivalRun, beats,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Phys = api;
 })(this);

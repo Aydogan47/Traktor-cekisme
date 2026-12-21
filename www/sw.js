@@ -1,7 +1,16 @@
 // Basit çevrimdışı önbellek: önce ağ, ağ yoksa önbellek.
-const C = 'tc-v1';
-self.addEventListener('install', (e) => { self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+const C = 'tc-v2';
+const CORE = ['./', 'index.html', 'physics.js', 'online.js', 'game.js', 'manifest.webmanifest', 'icon.svg'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).catch(() => {}));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(

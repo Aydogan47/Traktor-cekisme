@@ -5,19 +5,25 @@ Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** ge
 ## Nasıl oynanır
 
 - **GAZ** düğmesine basılı tut, traktör römorku çamurda çeker.
+- **Mükemmel Kalkış:** 3-2-1 geri sayımında gazı pompalayarak devir ibresini yeşil bölgede tutarsan kalkış ivmesi + ekstra 15 altın kazanırsın.
+- **🔥 Turbo (NOS):** Zor metrelerde ekstra güç ve tutuş patlaması için Turbo düğmesine bas (klavyede `Shift` / `W` / `↑`).
 - Motor ısınırsa patlar. Isı çubuğu kızarınca gazı bırak, sonra yine bas.
 - Fazla gazda traktör şaha kalkar ve devrilebilir.
+- **4 Pist / Hava Koşulu:** Güneşli, Gün Batımı, Yağmurlu (kaygan çamur, hızlı soğutma) ve Gece Arenası (projektörler ve farlar) — zorlu pistler daha fazla altın çarpanı verir.
 - Römorktaki ağırlık kutusu ilerledikçe öne kayar, çekiş zorlaşır. **100 m tam çekiş.**
-- Kazandığın paralarla garajda Motor, Lastik, Ön ağırlık ve Soğutma alırsın.
-- Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** karşı yarışırsın.
+- Kazandığın paralarla garajda **10 traktör**, **5 parça yükseltmesi** (Motor, Lastik, Ön ağırlık, Soğutma, Turbo), **boya**, **jant rengi** ve **korna sesi** (📯 / `H`) açarsın.
+- **Görevler & Başarımlar:** 10 farklı görevi tamamlayarak ekstra altın kazan.
+- Rekorun telefona kaydedilir. Sonraki turlarda kendi rekorunun **hayaletine** veya **Kızıl Tepe Ligi** rakiplerine karşı yarışırsın.
 
 ### 2 kişilik VS (tek telefon)
 
-- Ana sayfada **⚔️ 2 KİŞİ VS**. Telefonu ortaya koyup karşılıklı oturun. Ekran ikiye bölünür: Kırmızı alt yarıyı, Mavi üst yarıyı görür (üst yarı ters döner). Herkesin gaz düğmesi kendi kenarında.
-- İki arkadaş aynı traktörle, ana sayfada seçili yükü çeker. Süre 60 saniye.
-- Her çekiş bitince traktör başa döner, puan toplanmaya devam eder.
-- Puan: her metre 10, tam çekiş +250. Devrilir ya da motoru patlatırsan o çekişin puanı yarıya iner.
-- Süre bitince en çok puanı toplayan kazanır. Bilgisayarda A ve L tuşlarıyla da oynanır.
+Ana sayfada **VS** kartına basıp iki moddan birini seç:
+
+1. **⛓️ Kafa Kafaya Halat Çekişme (Tug of War):** İki traktör tek zincirle birbirine bağlı! Kırmızı alttan, Mavi üstten (ters dönmüş kontrollerle) kendi tarafına çeker; motoru patlatan ya da devrilen turu kaybeder. **3 turun 2'sini alan şampiyon!**
+2. **⚡ 60 Saniye Puan Yarışı:** Ekran ikiye bölünür, iki arkadaş aynı traktör ve yükle 60 saniyede en yüksek puanı toplar. Her metre 10 puan, tam çekiş +250 puan (devrilme/patlamada yarıya iner).
+
+- İki modda da her oyuncunun kendi **GAZ** ve **🔥 NOS** düğmesi vardır.
+- Bilgisayarda: Kırmızı `A` (gaz) + `S` (turbo), Mavi `L` (gaz) + `K` (turbo).
 
 ## Android telefonda test
 
