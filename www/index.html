@@ -214,6 +214,13 @@
   .menu-card .go { font-size:20px; }
   .menu-card small { opacity:.75; display:block; font-size:12px; font-weight:600; margin-top:2px; }
   .ptitle { font-size:24px; font-weight:900; color:var(--red); }
+  #tut { z-index:8; }
+  .tutcard { gap:8px; max-width:360px; }
+  .tstep { display:flex; gap:10px; align-items:center; text-align:left; font-size:14px; line-height:1.35; background:rgba(255,255,255,.55); border-radius:14px; padding:8px 10px; animation:tIn .45s both; }
+  .tstep:nth-child(3){animation-delay:.08s}.tstep:nth-child(4){animation-delay:.16s}.tstep:nth-child(5){animation-delay:.24s}.tstep:nth-child(6){animation-delay:.32s}
+  .tstep .ti { font-size:28px; flex:none; width:38px; text-align:center; }
+  @keyframes tIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .tstep { animation:none; } }
   .hot { color:#3f8f3a; }
   .vsopt { text-align:left; display:flex; align-items:center; gap:10px; background:var(--cream); }
   .vsopt.tug { background:linear-gradient(135deg, #ffe2a8, #ffc53d); }
@@ -298,6 +305,7 @@
       <button class="iconbtn giftbtn" id="hGift" aria-label="Günlük Ödül">🎁</button>
       <button class="iconbtn" id="hHorn" aria-label="Korna">📯</button>
       <button class="iconbtn" id="hSnd" aria-label="Ses">🔊</button>
+      <button class="iconbtn" id="hHelp" aria-label="Nasıl oynanır">❓</button>
     </div>
   </div>
   <div class="homebot">
@@ -439,6 +447,19 @@
   </div>
 </div>
 
+<div id="tut" class="layer modal">
+  <div class="card menu-card tutcard">
+    <div class="ptitle">Nasıl Oynanır? 🚜</div>
+    <div class="tstep"><span class="ti">⚖️</span><div><b>Amaç hız değil, denge!</b><br>Traktörü dengede tutarak yükü en uzağa çek.</div></div>
+    <div class="tstep"><span class="ti">👆</span><div><b>Gaza bas ama hep basılı tutma.</b><br>Ön teker havaya kalkınca bırak, yere inince yine bas.</div></div>
+    <div class="tstep"><span class="ti">🙃</span><div><b>Çok basarsan devrilirsin.</b><br>Şaha kalkan traktör ters döner, çekiş biter.</div></div>
+    <div class="tstep"><span class="ti">🔥</span><div><b>Motor ısısını izle.</b><br>Isı çubuğu kızarınca gazı bırak, yoksa motor patlar!</div></div>
+    <div class="tstep"><span class="ti">⚡</span><div><b>Turbo çok güçlü ama ön tekeri kaldırır.</b><br>Kısa kısa kullan.</div></div>
+    <button class="go" id="tutGo">Anladım, çekişelim! 🚜</button>
+    <small>Bu ekranı ana sayfadaki ❓ düğmesinden yine açabilirsin.</small>
+  </div>
+</div>
+
 <div id="pause" class="layer modal">
   <div class="card menu-card">
     <div class="ptitle">DURAKLATILDI</div>
@@ -462,6 +483,7 @@
 </div>
 
 <script src="physics.js"></script>
+<script src="tr/sprites.js"></script>
 <script src="online.js"></script>
 <script src="game.js"></script>
 </body>

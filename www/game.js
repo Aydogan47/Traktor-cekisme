@@ -486,7 +486,16 @@
     curWeather = WEATHERS[weatherIdx];
     persist(); unlock(); blip(520, 0.05); renderHome();
   };
-  $('startBtn').onclick = () => { unlock(); startPull('free'); };
+  // ---------- ilk oyun talimatları ----------
+  let tutAfter = null;
+  function showTut(after) { tutAfter = after || null; $('tut').classList.add('on'); }
+  $('tutGo').onclick = () => {
+    $('tut').classList.remove('on');
+    if (!save.tutSeen) { save.tutSeen = 1; persist(); }
+    const f = tutAfter; tutAfter = null; if (f) f();
+  };
+  $('hHelp').onclick = () => { unlock(); showTut(); };
+  $('startBtn').onclick = () => { unlock(); if (!save.tutSeen) showTut(() => startPull('free')); else startPull('free'); };
   $('homeVs').onclick = () => { unlock(); blip(480, 0.06); $('vsPick').classList.add('on'); };
   $('pickClose').onclick = () => { blip(330, 0.05); $('vsPick').classList.remove('on'); };
   $('pickTug').onclick = () => { $('vsPick').classList.remove('on'); unlock(); startPull('tug'); };
@@ -1216,7 +1225,7 @@
     const stCount = T.stacks || 1;
     const gap = stCount >= 4 ? 0.23 : 0.3;
     const k = (Math.random() * stCount) | 0;
-    const lx = (1.78 - k * gap) * T.s, ly = 2.66 * T.s;
+    const lx = (T.ex ? T.ex[0] : 1.78 - k * gap) * T.s, ly = (T.ex ? T.ex[1] : 2.66) * T.s;
     const sink = rrObj ? rrObj.sink * 0.3 : 0;
     return { x: (rrObj ? rrObj.x : 0) + lx * Math.cos(p) - ly * Math.sin(p), y: lx * Math.sin(p) + ly * Math.cos(p) - sink };
   }
@@ -1717,6 +1726,13 @@
       poly([noseX - 0.15, 1.46, noseX - 0.15, 1.32, noseX + 6.4, 0.0, noseX + 6.4, 2.35]);
     }
 
+    // Blender'da modellenmiş traktörler (3D render sprite)
+    if (T.spr && sprReady(T.spr)) {
+      drawSprRig(T.spr, isGhost, thr, nitroOn, rrR, frR, wb, pitch);
+      ctx.restore();
+      return { hx, hy };
+    }
+
     // Uzak taraftaki tekerler
     if (!isGhost) {
       ctx.fillStyle = '#0d0d0d';
@@ -2072,6 +2088,55 @@
     return { hx, hy };
   }
 
+  // ---------- Blender sprite traktörler ----------
+  const SPR = {};
+  function sprLoad(k) {
+    if (SPR[k]) return SPR[k];
+    const m = (window.TR_SPRITES || {})[k];
+    if (!m) return null;
+    const o = { m, n: 0, body: new Image(), rear: new Image(), front: new Image() };
+    for (const p of ['body', 'rear', 'front']) {
+      o[p].onload = () => { o.n++; if (o.n === 3 && mode === 'garage') { try { drawPreview(); } catch (e) {} } };
+      o[p].src = `tr/${k}_${p}.png`;
+    }
+    SPR[k] = o;
+    return o;
+  }
+  function sprReady(k) { const o = sprLoad(k); return !!(o && o.n === 3); }
+  function drawSprRig(k, isGhost, thr, nitroOn, rrR, frR, wb, pitch) {
+    const o = SPR[k], m = o.m, P = m.ppm;
+    const vib = isGhost ? 0 : Math.sin(performance.now() * 0.11) * 0.012 * (0.25 + thr + (nitroOn ? 0.5 : 0));
+    // yere düşen yumuşak gölge (derinlik hissi)
+    if (!isGhost) {
+      const gr = ctx.createRadialGradient(wb * 0.45, 0, 0.1, wb * 0.45, 0, wb * 0.5 + 1.3);
+      gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.rotate(-(pitch || 0)); ctx.globalAlpha *= Math.max(0, 1 - (pitch || 0) * 0.8); ctx.scale(1, 0.12); ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(wb * 0.45, 0, wb * 0.5 + 1.3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.save();
+    if (isGhost) ctx.globalAlpha *= 0.4;
+    ctx.scale(1 / P, -1 / P);
+    ctx.translate(-m.origin[0], -m.origin[1]);
+    const wf = (img, W, ang, c, dark) => {
+      const per = (2 * Math.PI) / W.lugs;
+      const f = (((ang % per) + per) % per) / per;
+      const i = (W.frames - Math.floor(f * W.frames)) % W.frames, s = W.size;
+      if (dark) { ctx.save(); ctx.filter = 'brightness(45%)'; }
+      ctx.drawImage(img, i * s, 0, s, s, c[0] - s / 2, c[1] - s / 2, s, s);
+      if (dark) ctx.restore();
+    };
+    const ra = wheelA * (RR / rrR), fa = frontA * (FR / frR);
+    if (!isGhost) { wf(o.rear, m.rearW, ra + 0.37, m.rearF, true); wf(o.front, m.frontW, fa + 0.37, m.frontF, true); }
+    // 2 kişilik modda Mavi oyuncunun traktörü maviye boyanır
+    const blue = drawPaint === VS_COL[1];
+    if (blue) { ctx.save(); ctx.filter = 'hue-rotate(205deg) saturate(1.15)'; }
+    ctx.drawImage(o.body, 0, -vib * P);
+    if (blue) ctx.restore();
+    wf(o.rear, m.rearW, ra, m.rearN);
+    wf(o.front, m.frontW, fa, m.frontN);
+    ctx.restore();
+  }
+
   function rr(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -2223,7 +2288,7 @@
       const wantT = vsCtrl.turbo[p.i];
       if (live && run.state === 'run') {
         p.acc += dt;
-        while (p.acc >= DT && run.state === 'run') { step(run, effHold, DT, st, load, { turbo: wantT, weather: curWeather }); p.acc -= DT; }
+        while (p.acc >= DT && run.state === 'run') { step(run, effHold, DT, st, load, { turbo: wantT, weather: curWeather, assist: 0.82 }); p.acc -= DT; }
         mudCoat = Math.min(1, mudCoat + (run.slip * 0.5 + run.v * 0.012) * dt);
         if (Math.random() < 0.2 + run.thr * 0.6) {
           const c = Math.round(200 - (0.25 + run.thr * 0.6) * 170);
@@ -2423,10 +2488,17 @@
         tug.acc -= DT;
       }
       const T = TRACTORS[save.tr];
+      tug.slams = tug.slams || [0, 0];
       for (let i = 0; i < 2; i++) {
         const p = sim.P[i];
         const dir = i === 0 ? -1 : 1;
         const tx = sim.pos + dir * TUG_SPAN;
+        if (p.slams > tug.slams[i]) {
+          tug.slams[i] = p.slams;
+          shake = Math.max(shake, 0.45); buzz(90); blip(150, 0.18, 'sawtooth', 0.1);
+          addPopup(tx + dir * 1.2, 3.2, '😬 ŞAHA KALKTI! Gazı bırak', '#ffc53d');
+          for (let k2 = 0; k2 < 6; k2++) chunk(tx + dir * 2.4, 0.1, dir * (1 + Math.random() * 2), 2 + Math.random() * 2);
+        }
         tug.mud[i] = Math.min(1, tug.mud[i] + (p.slip * 0.5 + Math.abs(sim.v) * 0.03) * dt);
         const speed = dir * sim.v + p.slip * 8 * p.thr;
         tug.wA[i] += (speed * dt) / RR;
@@ -2434,7 +2506,7 @@
         vsTBtn[i].classList.toggle('empty', p.nitro < 1);
         if (Math.random() < 0.2 + p.thr * 0.6) {
           const c = Math.round(200 - (0.25 + p.thr * 0.6) * 170);
-          const lx = 1.78 * T.s * dir, ly = 2.66 * T.s;
+          const lx = (T.ex ? T.ex[0] : 1.78) * T.s * dir, ly = (T.ex ? T.ex[1] : 2.66) * T.s;
           const exx = tx + lx * Math.cos(p.pitch) - ly * Math.sin(p.pitch) * dir;
           const exy = lx * Math.sin(p.pitch) * dir + ly * Math.cos(p.pitch);
           if (p.nitroOn) puff(exx, exy, -dir * 0.8, 1.8, 0.15, 'rgba(70,210,255,', 0.55, 0.6);

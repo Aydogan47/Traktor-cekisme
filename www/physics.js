@@ -22,10 +22,10 @@
 
   // 12 benzersiz traktör: her birinin kendi gövde tipi, teker oranı, kabini ve stili var
   const TRACTORS = [
-    { name: 'Tosun 35', hp: 35, cost: 0, color: '#c8361f', s: 0.84, body: 'retro', cab: false, stacks: 1, rr: 0.82, fr: 0.43, wb: 2.55, tag: 'Klasik yuvarlak kaput' },
-    { name: 'Çiftçi 50', hp: 50, cost: 400, color: '#2f6fc0', s: 0.88, body: 'canopy', cab: false, stacks: 1, rr: 0.84, fr: 0.45, wb: 2.65, tag: 'Tenteli köy traktörü' },
-    { name: 'Bereket 65', hp: 65, cost: 900, color: '#3f8f3a', s: 0.92, body: 'classic', cab: true, stacks: 1, rr: 0.86, fr: 0.47, wb: 2.72, tag: 'Sarı şeritli tarla kabini' },
-    { name: 'Toprak 80', hp: 80, cost: 1600, color: '#e0761e', s: 0.95, body: 'sloped', cab: true, stacks: 1, rr: 0.87, fr: 0.50, wb: 2.78, bullbar: true, tag: 'Eğimli burun · ön koruma' },
+    { name: 'Toprak 60', hp: 60, cost: 0, color: '#e2451c', s: 0.92, body: 'sprite', spr: 't1', cab: false, stacks: 1, rr: 0.82, fr: 0.5, wb: 2.45, ex: [2.15, 2.2], tag: 'Turuncu tenteli klasik' },
+    { name: 'Bereket 75', hp: 75, cost: 400, color: '#c9271b', s: 0.94, body: 'sprite', spr: 't2', cab: false, stacks: 1, rr: 0.86, fr: 0.52, wb: 2.55, ex: [2.0, 2.62], tag: 'Kırmızı tenteli köy traktörü' },
+    { name: 'Kartal 90', hp: 90, cost: 900, color: '#d0261d', s: 0.96, body: 'sprite', spr: 't3', cab: true, stacks: 1, rr: 0.92, fr: 0.66, wb: 2.6, ex: [1.0, 2.66], tag: 'Camlı kabinli 4x4' },
+    { name: 'Yıldırım 100', hp: 100, cost: 1600, color: '#c41c1c', s: 0.98, body: 'sprite', spr: 't4', cab: true, stacks: 1, rr: 0.98, fr: 0.62, wb: 2.5, ex: [1.02, 2.5], tag: 'Kabinli, tepe lambalı 4x4' },
     { name: 'Kartal 100', hp: 100, cost: 2600, color: '#b3261e', s: 0.99, body: 'longnose', cab: true, stacks: 1, rr: 0.88, fr: 0.56, wb: 3.02, tag: 'Uzun burun · 4x4 çekiş' },
     { name: 'Pehlivan 125', hp: 125, cost: 4000, color: '#5d6d7e', s: 1.03, body: 'big4wd', cab: true, stacks: 2, rr: 0.92, fr: 0.68, wb: 2.95, bullbar: true, tag: 'Dev eşit tekerlekli 4x4' },
     { name: 'Yıldırım 150', hp: 150, cost: 6000, color: '#e8b81f', s: 1.06, body: 'racer', cab: true, stacks: 2, rr: 0.90, fr: 0.48, wb: 2.92, spoiler: true, tag: 'Arka kanatlı yarış traktörü' },
@@ -200,7 +200,8 @@
     if (r.v > r.maxV) r.maxV = r.v;
 
     // şaha kalkma + son anda kurtarma (Close Save)
-    const pt = Math.max(0, (fdel - st.front) * (r.nitroOn ? 0.042 : 0.05));
+    const pAssist = opt && opt.assist ? opt.assist : 1;
+    const pt = Math.max(0, (fdel - st.front) * (r.nitroOn ? 0.042 : 0.05) * pAssist);
     r.pv += ((pt - r.pitch) * 13 - r.pv * 3.0) * dt;
     r.pitch += r.pv * dt;
     if (r.pitch < 0) { r.pitch = 0; if (r.pv < 0) r.pv = -r.pv * 0.25; }
@@ -239,7 +240,7 @@
 
   // ---------- Halat Çekişme (2 Kişilik Kafa Kafaya VS) ----------
   function newTugPlayer() {
-    return { thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, nitro: 100, nitroOn: false, state: 'run' };
+    return { thr: 0, pitch: 0, pv: 0, heat: 0, sink: 0, slip: 0, nitro: 100, nitroOn: false, state: 'run', stun: 0, slams: 0, justSlam: false };
   }
   function newTug() {
     return { pos: 0, v: 0, t: 0, winner: -1, reason: '', tension: 0, P: [newTugPlayer(), newTugPlayer()] };
@@ -254,8 +255,11 @@
 
     for (let i = 0; i < 2; i++) {
       const p = tug.P[i];
-      const hold = !!holds[i];
-      const wantT = !!turbos[i];
+      // Şaha kalkınca devrilmek yerine ön teker yere çarpar: kısa süre çekemez
+      p.justSlam = false;
+      if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+      const hold = !!holds[i] && p.stun <= 0;
+      const wantT = !!turbos[i] && p.stun <= 0;
       p.thr += ((hold ? 1 : 0) - p.thr) * Math.min(1, dt * (hold ? 2.6 : 4.8));
       p.nitroOn = wantT && hold && p.nitro > 0.5;
       let boost = 1;
@@ -271,7 +275,7 @@
       const speedTerm = Math.max(0, dirV);
       const feng = st.power * p.thr * boost / (1 + speedTerm * 0.2);
       const mud = 0.9 + 0.1 * Math.sin((tug.pos + i * 3) * 0.9);
-      const tract = st.grip * wGrip * (p.nitroOn ? 1.38 : 1) * (23 + p.pitch * 24) * mud;
+      const tract = st.grip * wGrip * (p.nitroOn ? 1.38 : 1) * (23 + p.pitch * 14) * mud;
       let fdel = feng;
       let slip = 0;
       if (feng > tract) {
@@ -284,14 +288,14 @@
       p.slip = slip;
       forces[i] = Math.max(0, fdel - p.sink * 4);
 
-      const pt = Math.max(0, (fdel - st.front) * (p.nitroOn ? 0.04 : 0.048));
+      const pt = Math.max(0, (fdel - st.front) * (p.nitroOn ? 0.03 : 0.034));
       p.pv += ((pt - p.pitch) * 13 - p.pv * 3.0) * dt;
       p.pitch += p.pv * dt;
       if (p.pitch < 0) { p.pitch = 0; if (p.pv < 0) p.pv = -p.pv * 0.25; }
-      if (p.pitch > 0.82) {
-        p.state = 'flip'; p.nitroOn = false;
-        tug.winner = 1 - i; tug.reason = 'flip';
-        return tug;
+      if (p.pitch > 0.7) {
+        // devrilme yok: ön taraf sertçe yere iner, 1 saniye çekiş kaybı
+        p.pitch = 0.7; p.pv = -3.2; p.thr = 0; p.nitroOn = false;
+        p.stun = 1.0; p.slams++; p.justSlam = true;
       }
 
       const effCool = st.cool * wCool;
