@@ -21,6 +21,7 @@
   ];
 
   const RIMS = [
+    { id: 'fabrika', name: 'Fabrika', c1: '#a2b0bc', c2: '#dfe3e6', c3: '#ccd6de', c4: '#6f7d89', cost: 0 },
     { id: 'altin', name: 'Altın', c1: '#c9a21a', c2: '#ffcf3d', c3: '#e2b52a', c4: '#9c7a12', cost: 0 },
     { id: 'krom', name: 'Krom', c1: '#a2b0bc', c2: '#eef4f8', c3: '#ccd6de', c4: '#6f7d89', cost: 200 },
     { id: 'kirmizi', name: 'Kırmızı', c1: '#9c1f0e', c2: '#e8452b', c3: '#c8321b', c4: '#691206', cost: 250 },
@@ -64,8 +65,8 @@
     paint: 'fabrika',
     paints: ['fabrika'],
     trPaints: {},
-    rim: 'altin',
-    rims: ['altin'],
+    rim: 'fabrika',
+    rims: ['fabrika', 'altin'],
     horn: 'klasik',
     horns: ['klasik'],
     plate: 'RHF',
@@ -96,7 +97,12 @@
     save = defSave();
   }
   if (!Array.isArray(save.paints) || !save.paints.includes('fabrika')) save.paints = ['fabrika'];
-  if (!Array.isArray(save.rims) || !save.rims.includes('altin')) save.rims = ['altin'];
+  if (!Array.isArray(save.rims)) save.rims = ['altin'];
+  if (!save.rims.includes('fabrika')) {
+    // eski kayıt: altın jant varsayılandı; yeni modellerin kendi jant rengi görünsün
+    save.rims = ['fabrika', 'altin'].concat(save.rims.filter((x) => x !== 'altin'));
+    if (save.rim === 'altin') save.rim = 'fabrika';
+  }
   if (!Array.isArray(save.horns) || !save.horns.includes('klasik')) save.horns = ['klasik'];
   if (!Array.isArray(save.trs) || !save.trs.includes(0)) save.trs = [0];
   if (!Array.isArray(save.doneMis)) save.doneMis = [];
@@ -578,7 +584,7 @@
       const ownR = save.rims.includes(rm.id);
       const rb = document.createElement('button');
       rb.className = 'paintbtn' + (save.rim === rm.id ? ' sel' : '');
-      rb.innerHTML = `<span class="swatch" style="background:${rm.c2}"></span><small>${ownR ? rm.name : '🪙 ' + rm.cost}</small>`;
+      rb.innerHTML = `<span class="swatch" style="background:${rm.id === 'fabrika' && T.rimCol ? T.rimCol : rm.c2}"></span><small>${ownR ? rm.name : '🪙 ' + rm.cost}</small>`;
       rb.disabled = !ownR && save.coins < rm.cost;
       rb.onclick = () => {
         if (!ownR) { if (save.coins < rm.cost) return; save.coins -= rm.cost; save.rims.push(rm.id); save.styleBought = true; blip(660); checkMissions({}); }
@@ -632,7 +638,7 @@
     const keep = { ctx, W, ppm, groundY, camX, mudCoat, wheelA, frontA, run, flipA };
     ctx = pc; pc.setTransform(DPR, 0, 0, DPR, 0, 0);
     const T = TRACTORS[viewTr], S = T.s, wb = T.wb || 2.7;
-    W = w; ppm = Math.min(w / ((wb + 3.0) * S + 0.6), h / (3.45 * S + 0.45)); groundY = h * 0.88; camX = (wb * 0.47) * S; mudCoat = 0; run = null; flipA = 0;
+    W = w; ppm = Math.min(w / ((wb + 3.0) * S + 0.6), h / (3.1 * S + 0.35)); groundY = h * 0.88; camX = (wb * 0.47) * S; mudCoat = 0; run = null; flipA = 0;
     const sky = pc.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8fd0f0'); sky.addColorStop(1, '#e3f4fb');
     pc.fillStyle = sky; pc.fillRect(0, 0, w, h);
     pc.fillStyle = '#c9573f'; pc.beginPath(); pc.moveTo(0, groundY); pc.quadraticCurveTo(w * 0.25, h * 0.3, w * 0.55, groundY); pc.quadraticCurveTo(w * 0.8, h * 0.45, w, groundY); pc.fill();
@@ -1225,7 +1231,8 @@
     const stCount = T.stacks || 1;
     const gap = stCount >= 4 ? 0.23 : 0.3;
     const k = (Math.random() * stCount) | 0;
-    const lx = (T.ex ? T.ex[0] : 1.78 - k * gap) * T.s, ly = (T.ex ? T.ex[1] : 2.66) * T.s;
+    const e = T.exs ? T.exs[k % T.exs.length] : T.ex;
+    const lx = (e ? e[0] : 1.78 - k * gap) * T.s, ly = (e ? e[1] : 2.66) * T.s;
     const sink = rrObj ? rrObj.sink * 0.3 : 0;
     return { x: (rrObj ? rrObj.x : 0) + lx * Math.cos(p) - ly * Math.sin(p), y: lx * Math.sin(p) + ly * Math.cos(p) - sink };
   }
@@ -1612,6 +1619,27 @@
   function drawSled(x, prog, isGhost, tint) {
     const G = isGhost ? (tint || '#ffffff') : null, c = (col) => G || col;
     const x0 = x - SLED_BACK;
+    const SL = TS.sled, sSasi = SL && img('romork_sasi'), sKutu = SL && img('romork_kutu');
+    const sT = SL && img('lastik_kaburga'), sJ = SL && tinted('jant_klasik', '#d9dcdf');
+    if (sSasi && sKutu && sT && sJ && !isGhost) {
+      const q = 1 / SL.ppm, bx = 0.05 + (SLED_LEN - 0.15 - 1.25) * Math.min(1, Math.max(0, prog));
+      ctx.save(); ctx.translate(sx(x0), groundY); ctx.imageSmoothingQuality = 'high';
+      const gs = ctx.createLinearGradient(0, -ppm * 0.02, 0, ppm * 0.14); gs.addColorStop(0, 'rgba(0,0,0,.42)'); gs.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gs; ctx.fillRect(-0.1 * ppm, -ppm * 0.02, 3.6 * ppm, ppm * 0.16);
+      ctx.scale(ppm * q, ppm * q);
+      ctx.drawImage(sSasi, -SL.sasi[0], -SL.sasi[1]);
+      ctx.drawImage(sKutu, bx * SL.ppm - SL.kutu[0], -SL.kutu[1]);
+      const TT = TS.tires.kaburga, J = TS.rims.klasik, k = (0.32 * SL.ppm) / TT.r;
+      for (const wx of [0.35, 1.05]) {
+        ctx.save(); ctx.translate(wx * SL.ppm, -0.32 * SL.ppm); ctx.scale(k, k);
+        ctx.drawImage(sT, 0, 0, TT.size, TT.size, -TT.size / 2, -TT.size / 2, TT.size, TT.size);
+        const per = Math.PI / 4, f = (((x / 0.32) % per) + per) % per / per, i = (J.frames - Math.floor(f * J.frames)) % J.frames;
+        ctx.drawImage(sJ, i * J.size, 0, J.size, J.size, -J.size / 2, -J.size / 2, J.size, J.size); ctx.restore();
+      }
+      ctx.restore();
+      ctx.save(); ctx.translate(sx(x0), groundY); ctx.scale(ppm, -ppm); mtext((load || LOADS[curLoad]).ton + ' TON', bx + 0.625, 1.10, 0.22, '#ffc53d'); ctx.restore();
+      return { x: x0 + 3.7, y: 0.35 };
+    }
     ctx.save(); ctx.translate(sx(x0), groundY); ctx.scale(ppm, -ppm);
     ctx.fillStyle = c('#2e2e2e');
     poly([2.0, 0.5, 2.0, 0.08, 3.05, -0.04, 3.45, 0.3, 3.45, 0.5]);
@@ -1726,9 +1754,9 @@
       poly([noseX - 0.15, 1.46, noseX - 0.15, 1.32, noseX + 6.4, 0.0, noseX + 6.4, 2.35]);
     }
 
-    // Blender'da modellenmiş traktörler (3D render sprite)
+    // Blender'da modellenmiş traktörler; resimler inene kadar aşağıdaki çizim görünür
     if (T.spr && sprReady(T.spr)) {
-      drawSprRig(T.spr, isGhost, thr, nitroOn, rrR, frR, wb, pitch);
+      drawSprRig(T, trI | 0, isGhost, thr, nitroOn, pitch, D, rrR, frR, wb);
       ctx.restore();
       return { hx, hy };
     }
@@ -2088,53 +2116,162 @@
     return { hx, hy };
   }
 
-  // ---------- Blender sprite traktörler ----------
-  const SPR = {};
-  function sprLoad(k) {
-    if (SPR[k]) return SPR[k];
-    const m = (window.TR_SPRITES || {})[k];
-    if (!m) return null;
-    const o = { m, n: 0, body: new Image(), rear: new Image(), front: new Image() };
-    for (const p of ['body', 'rear', 'front']) {
-      o[p].onload = () => { o.n++; if (o.n === 3 && mode === 'garage') { try { drawPreview(); } catch (e) {} } };
-      o[p].src = `tr/${k}_${p}.png`;
+  // ---------- Blender traktörleri (tools/blender) ----------
+  // Gövde fabrika renginde tek resim; özel boya ve jant için K (yansıma) + D (boya çarpanı) resimlerinden renk hesaplanır.
+  const TS = window.TR_SPRITES || {};
+  const IMG = {};
+  const RIM_TINT = { altin: '#f0b422', krom: '#eef2f5', kirmizi: '#c4200f', siyah: '#1c1d1f' };
+  function img(n) {
+    let im = IMG[n];
+    if (!im) {
+      im = IMG[n] = new Image();
+      im.onload = () => { im.ok = true; if (mode === 'garage') { clearTimeout(img.t); img.t = setTimeout(() => { try { drawPreview(); } catch (e) {} }, 30); } };
+      im.src = `tr/${n}.webp`;
     }
-    SPR[k] = o;
-    return o;
+    return im.ok ? im : null;
   }
-  function sprReady(k) { const o = sprLoad(k); return !!(o && o.n === 3); }
-  function drawSprRig(k, isGhost, thr, nitroOn, rrR, frR, wb, pitch) {
-    const o = SPR[k], m = o.m, P = m.ppm;
+  const s2l = (v) => (v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92);
+  const DEC = new Float32Array(256).map((_, i) => (i / 255) * (i / 255) * 1.6);
+  const TONE = new Uint8ClampedArray(4096).map((_, i) => {
+    const x = (i / 4095) * 3.2 * 1.12, a = 0.62;
+    const y = x < a ? x : a + (1 - a) * (1 - Math.exp(-(x - a) / (1 - a)));
+    const e = y > 0.0031308 ? 1.055 * Math.pow(y, 1 / 2.4) - 0.055 : y * 12.92;
+    return 255 * (e - 0.045 * Math.sin(2 * Math.PI * e));
+  });
+  const TINT = new Map();
+  function tinted(n, hex) {
+    const key = n + hex;
+    if (TINT.has(key)) { const v = TINT.get(key); TINT.delete(key); TINT.set(key, v); return v; }
+    const k = img(n + '_k'), d = img(n + '_d');
+    if (!k || !d) return null;
+    const w = k.width, h = k.height, px = (im) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return [c, g, g.getImageData(0, 0, w, h)];
+    };
+    let out = null;
+    try {
+      const [c, g, A] = px(k), B = px(d)[2], a = A.data, b = B.data;
+      const r = [1, 3, 5].map((i) => s2l(parseInt(hex.slice(i, i + 2), 16) / 255)), Q = 4095 / 3.2;
+      for (let i = 0; i < a.length; i += 4) {
+        if (!a[i + 3]) continue;
+        for (let j = 0; j < 3; j++) a[i + j] = TONE[Math.min(4095, ((DEC[a[i + j]] + DEC[b[i + j]] * r[j]) * Q) | 0)];
+      }
+      g.putImageData(A, 0, 0); out = c;
+    } catch (e) {
+      // piksel okunamayan ortam (ör. file://): yaklaşık renklendirme
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      g.drawImage(d, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; g.drawImage(d, 0, 0); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = hex; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter'; g.drawImage(k, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(k, 0, 0); out = c;
+    }
+    TINT.set(key, out);
+    if (TINT.size > 10) TINT.delete(TINT.keys().next().value);
+    return out;
+  }
+  const DARK = {};
+  function darkFrame(key, src, w, h) {
+    // uzaktaki teker: koyulaştırılmış tek kare
+    if (!DARK[key]) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      g.drawImage(src, 0, 0, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,7,6,.66)'; g.fillRect(0, 0, w, h);
+      DARK[key] = c;
+    }
+    return DARK[key];
+  }
+  function sprReady(k) {
+    const m = TS.tractors && TS.tractors[k];
+    if (!m) return false;
+    const a = img(k), b = m.tracked ? tinted('palet', m.color) : img('lastik_' + m.tires[0]), c = img('lastik_' + m.tires[1]), d = tinted('jant_' + m.rim, m.rimcol);
+    return !!(a && b && c && d);
+  }
+  // egzoz dumanı modellerdeki boru uçlarından çıksın
+  TRACTORS.forEach((T) => {
+    const m = T.spr && TS.tractors && TS.tractors[T.spr];
+    if (!m) return;
+    T.exs = m.ex.map((p) => [(p[0] - m.origin[0]) / m.ppm, (m.origin[1] - p[1]) / m.ppm]);
+    T.ex = T.exs[0]; T.rimCol = m.rimcol;
+  });
+  function drawSprRig(T, trI, isGhost, thr, nitroOn, pitch, D, rrR, frR, wb) {
+    const m = TS.tractors[T.spr], P = m.ppm, O = m.origin;
+    const col = drawPaint || (isGhost ? null : (PAINTS.find((p) => p.id === paintIdFor(trI)) || {}).col);
+    const body = (col && tinted(T.spr, col)) || img(T.spr);
+    const rimCol = !isGhost && RIM_TINT[save.rim] && save.trs.includes(trI) ? RIM_TINT[save.rim] : m.rimcol;
+    const rimImg = tinted('jant_' + m.rim, rimCol) || tinted('jant_' + m.rim, m.rimcol);
     const vib = isGhost ? 0 : Math.sin(performance.now() * 0.11) * 0.012 * (0.25 + thr + (nitroOn ? 0.5 : 0));
-    // yere düşen yumuşak gölge (derinlik hissi)
+    // yere düşen yumuşak gölge
     if (!isGhost) {
-      const gr = ctx.createRadialGradient(wb * 0.45, 0, 0.1, wb * 0.45, 0, wb * 0.5 + 1.3);
-      gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      const R = wb * 0.5 + 1.45, gr = ctx.createRadialGradient(wb * 0.45, 0, 0.1, wb * 0.45, 0, R);
+      gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(0.7, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save(); ctx.rotate(-(pitch || 0)); ctx.globalAlpha *= Math.max(0, 1 - (pitch || 0) * 0.8); ctx.scale(1, 0.12); ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(wb * 0.45, 0, wb * 0.5 + 1.3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.arc(wb * 0.45, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
     ctx.save();
     if (isGhost) ctx.globalAlpha *= 0.4;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.scale(1 / P, -1 / P);
-    ctx.translate(-m.origin[0], -m.origin[1]);
-    const wf = (img, W, ang, c, dark) => {
-      const per = (2 * Math.PI) / W.lugs;
-      const f = (((ang % per) + per) % per) / per;
-      const i = (W.frames - Math.floor(f * W.frames)) % W.frames, s = W.size;
-      if (dark) { ctx.save(); ctx.filter = 'brightness(45%)'; }
-      ctx.drawImage(img, i * s, 0, s, s, c[0] - s / 2, c[1] - s / 2, s, s);
-      if (dark) ctx.restore();
+    ctx.translate(-O[0], -O[1]);
+    const frame = (W, ang, fwd) => {
+      const per = (2 * Math.PI) / W.lugs, f = (((ang % per) + per) % per) / per, i = Math.floor(f * W.frames) % W.frames;
+      return fwd ? i : (W.frames - i) % W.frames;
     };
-    const ra = wheelA * (RR / rrR), fa = frontA * (FR / frR);
-    if (!isGhost) { wf(o.rear, m.rearW, ra + 0.37, m.rearF, true); wf(o.front, m.frontW, fa + 0.37, m.frontF, true); }
-    // 2 kişilik modda Mavi oyuncunun traktörü maviye boyanır
-    const blue = drawPaint === VS_COL[1];
-    if (blue) { ctx.save(); ctx.filter = 'hue-rotate(205deg) saturate(1.15)'; }
-    ctx.drawImage(o.body, 0, -vib * P);
-    if (blue) ctx.restore();
-    wf(o.rear, m.rearW, ra, m.rearN);
-    wf(o.front, m.frontW, fa, m.frontN);
+    const mud = isGhost ? 0 : mudCoat;
+    const wheelS = (kind, r, ang, x, y, shadow) => {
+      const W = TS.tires[kind], J = TS.rims[m.rim], q = (r * P) / W.r, s = W.size * q, sj = J.size * q;
+      ctx.drawImage(img('lastik_' + kind), frame(W, ang) * W.size, 0, W.size, W.size, x - s / 2, y - s / 2, s, s);
+      if (rimImg) ctx.drawImage(rimImg, frame(J, ang) * J.size, 0, J.size, J.size, x - sj / 2, y - sj / 2, sj, sj);
+      if (isGhost) return;
+      const rp = r * P * 0.985;
+      const sh = ctx.createLinearGradient(0, y - rp, 0, y + rp);
+      sh.addColorStop(0, `rgba(0,0,0,${shadow})`); sh.addColorStop(0.42, 'rgba(0,0,0,0)');
+      if (mud > 0.02) { sh.addColorStop(0.5, 'rgba(98,64,34,0)'); sh.addColorStop(1, `rgba(98,64,34,${Math.min(0.72, mud * 0.8)})`); }
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(x, y, rp, 0, Math.PI * 2); ctx.fill();
+    };
+    const far = (kind, r, ang, x, y) => {
+      const W = TS.tires[kind], q = (r * P) / W.r, s = W.size * q;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.drawImage(darkFrame(kind, img('lastik_' + kind), W.size, W.size), -s / 2, -s / 2, s, s); ctx.restore();
+    };
+    const ra = wheelA * (RR / rrR), fa = frontA * (FR / frR), [t0, t1] = m.tires, up = 0.1 * P;
+    const trk = m.tracked ? tinted('palet', col || m.color) || tinted('palet', m.color) : null, TW = m.tracked ? TS.tires.palet : null;
+    if (!isGhost) {
+      if (trk) ctx.drawImage(darkFrame('palet', trk, TW.size, TW.h), m.rear[0] - TW.c[0], m.rear[1] - TW.c[1] - up);
+      else far(t0, m.RR, ra + 0.2, m.rear[0], m.rear[1] - up);
+      far(t1, m.FR, fa + 0.2, m.front[0], m.front[1] - up);
+    }
+    ctx.drawImage(body, 0, -vib * P);
+    // ön ağırlıklar: yükseltme seviyesi kadar plaka
+    const wi = img('agirlik');
+    if (wi && !isGhost) for (let i = 0; i < Math.min(5, save.lv.agirlik); i++) ctx.drawImage(wi, m.nose[0] + (i * 0.105 - 0.09) * P, m.nose[1] - (0.36 + vib) * P);
+    if (trk) ctx.drawImage(trk, frame(TW, ra, true) * TW.size, 0, TW.size, TW.h, m.rear[0] - TW.c[0], m.rear[1] - TW.c[1], TW.size, TW.h);
+    else {
+      if (m.duals && !isGhost) far(t0, m.RR, ra + 0.35, m.rear[0] + 0.05 * P, m.rear[1] - 0.035 * P);
+      wheelS(t0, m.RR, ra, m.rear[0], m.rear[1], 0.5);
+    }
+    wheelS(t1, m.FR, fa, m.front[0], m.front[1], 0.3);
     ctx.restore();
+    if (isGhost) return;
+    // plaka (tavan kenarında)
+    if (D === 1 && save.plate && save.plate !== 'RHF') {
+      const py = (T.cab ? 2.445 : T.body === 'dragster' ? 2.44 : 2.38) + vib, t = save.plate.slice(0, 8), w = 0.2 + t.length * 0.085;
+      ctx.fillStyle = '#14161a'; rr(0.1 - w / 2 - 0.015, py - 0.015, w + 0.03, 0.17, 0.03);
+      ctx.fillStyle = '#f6f6f2'; rr(0.1 - w / 2, py, w, 0.14, 0.02);
+      ctx.fillStyle = '#1d4fa0'; ctx.fillRect(0.1 - w / 2, py, 0.05, 0.14);
+      mtext(t, 0.125, py + 0.028, 0.12, '#15171b');
+    }
+    // turbo alevi ve gaz parlaması
+    for (const [ex, ey0] of T.exs || []) {
+      const ey = ey0 + vib;
+      if (nitroOn) {
+        ctx.fillStyle = '#38d9ff'; poly([ex - 0.07, ey, ex + 0.07, ey, ex + (Math.random() - 0.5) * 0.1, ey + 0.42 + Math.random() * 0.32]);
+        ctx.fillStyle = '#fff'; poly([ex - 0.035, ey, ex + 0.035, ey, ex, ey + 0.22 + Math.random() * 0.16]);
+      } else if (thr > 0.9 && Math.random() < 0.35) {
+        ctx.fillStyle = Math.random() < 0.5 ? '#ffb02e' : '#ff6a1f'; poly([ex - 0.05, ey, ex + 0.05, ey, ex + (Math.random() - 0.5) * 0.08, ey + 0.16 + Math.random() * 0.18]);
+      }
+    }
+    // tepe lambası
+    if (m.beacon && run && run.state === 'run' && Math.sin(performance.now() / 110) > 0) {
+      const bx = (m.beacon[0] - O[0]) / P, by = (O[1] - m.beacon[1]) / P + vib;
+      ctx.fillStyle = 'rgba(255,170,40,.32)'; circ(bx, by, 0.24); ctx.fillStyle = 'rgba(255,214,120,.8)'; circ(bx, by, 0.07);
+    }
   }
 
   function rr(x, y, w, h, r) {

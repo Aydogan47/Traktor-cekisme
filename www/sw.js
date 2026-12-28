@@ -1,6 +1,6 @@
 // Basit çevrimdışı önbellek: önce ağ, ağ yoksa önbellek.
-const C = 'tc-v5';
-const CORE = ['./', 'index.html', 'physics.js', 'online.js', 'game.js', 'manifest.webmanifest', 'icon.svg'];
+const C = 'tc-v6';
+const CORE = ['./', 'index.html', 'physics.js', 'online.js', 'tr/sprites.js', 'game.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).catch(() => {}));
   self.skipWaiting();

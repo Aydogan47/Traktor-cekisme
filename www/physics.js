@@ -22,18 +22,18 @@
 
   // 12 benzersiz traktör: her birinin kendi gövde tipi, teker oranı, kabini ve stili var
   const TRACTORS = [
-    { name: 'Toprak 60', hp: 60, cost: 0, color: '#e2451c', s: 0.92, body: 'sprite', spr: 't1', cab: false, stacks: 1, rr: 0.82, fr: 0.5, wb: 2.45, ex: [2.15, 2.2], tag: 'Turuncu tenteli klasik' },
-    { name: 'Bereket 75', hp: 75, cost: 400, color: '#c9271b', s: 0.94, body: 'sprite', spr: 't2', cab: false, stacks: 1, rr: 0.86, fr: 0.52, wb: 2.55, ex: [2.0, 2.62], tag: 'Kırmızı tenteli köy traktörü' },
-    { name: 'Kartal 90', hp: 90, cost: 900, color: '#d0261d', s: 0.96, body: 'sprite', spr: 't3', cab: true, stacks: 1, rr: 0.92, fr: 0.66, wb: 2.6, ex: [1.0, 2.66], tag: 'Camlı kabinli 4x4' },
-    { name: 'Yıldırım 100', hp: 100, cost: 1600, color: '#c41c1c', s: 0.98, body: 'sprite', spr: 't4', cab: true, stacks: 1, rr: 0.98, fr: 0.62, wb: 2.5, ex: [1.02, 2.5], tag: 'Kabinli, tepe lambalı 4x4' },
-    { name: 'Kartal 100', hp: 100, cost: 2600, color: '#b3261e', s: 0.99, body: 'longnose', cab: true, stacks: 1, rr: 0.88, fr: 0.56, wb: 3.02, tag: 'Uzun burun · 4x4 çekiş' },
-    { name: 'Pehlivan 125', hp: 125, cost: 4000, color: '#5d6d7e', s: 1.03, body: 'big4wd', cab: true, stacks: 2, rr: 0.92, fr: 0.68, wb: 2.95, bullbar: true, tag: 'Dev eşit tekerlekli 4x4' },
-    { name: 'Yıldırım 150', hp: 150, cost: 6000, color: '#e8b81f', s: 1.06, body: 'racer', cab: true, stacks: 2, rr: 0.90, fr: 0.48, wb: 2.92, spoiler: true, tag: 'Arka kanatlı yarış traktörü' },
-    { name: 'Kızıl 185', hp: 185, cost: 8500, color: '#8e1f14', s: 1.10, body: 'heavy', cab: true, stacks: 2, rr: 0.92, fr: 0.54, wb: 2.98, duals: true, bullbar: true, tag: 'Çift teker ağır hizmet' },
-    { name: 'Titan 230', hp: 230, cost: 12000, color: '#262626', s: 1.13, body: 'dragster', cab: false, stacks: 2, rr: 0.95, fr: 0.38, wb: 3.18, duals: true, blower: true, tag: 'Açık kafes V8 Dragster' },
-    { name: 'Kızıl Tepe Canavarı', hp: 300, cost: 16000, color: '#c8361f', s: 1.17, body: 'monster', cab: true, stacks: 3, rr: 0.95, fr: 0.54, wb: 3.08, duals: true, blower: true, bullbar: true, flames: true, tag: 'Alev boyalı 3 egzozlu canavar' },
-    { name: 'Bozkurt 380', hp: 380, cost: 22000, color: '#1f4b82', s: 1.20, body: 'tracked', cab: true, stacks: 3, rr: 0.92, fr: 0.58, wb: 3.05, tracked: true, blower: true, bullbar: true, tag: 'Arka tank paletli zırhlı' },
-    { name: 'Altın Efsane 500', hp: 500, cost: 32000, color: '#e3aa14', s: 1.24, body: 'legend', cab: true, stacks: 4, rr: 0.96, fr: 0.56, wb: 3.15, duals: true, blower: true, spoiler: true, bullbar: true, tag: '4 egzozlu altın şampiyon' },
+    { name: 'Toprak 60', hp: 60, cost: 0, color: '#e0531a', s: 0.92, body: 'sprite', spr: 't1', cab: false, stacks: 1, rr: 0.82, fr: 0.5, wb: 2.45, ex: [2.15, 2.2], tag: 'Turuncu tenteli klasik' },
+    { name: 'Bereket 75', hp: 75, cost: 400, color: '#b81f17', s: 0.94, body: 'sprite', spr: 't2', cab: false, stacks: 1, rr: 0.86, fr: 0.52, wb: 2.55, ex: [2.0, 2.62], tag: 'Kırmızı tenteli köy traktörü' },
+    { name: 'Kartal 90', hp: 90, cost: 900, color: '#1c5aa6', s: 0.96, body: 'sprite', spr: 't3', cab: true, stacks: 1, rr: 0.92, fr: 0.66, wb: 2.6, ex: [1.0, 2.66], tag: 'Mavi kabinli 4x4' },
+    { name: 'Yıldırım 100', hp: 100, cost: 1600, color: '#2c7a35', s: 0.98, body: 'sprite', spr: 't4', cab: true, stacks: 1, rr: 0.98, fr: 0.62, wb: 2.5, ex: [1.02, 2.5], tag: 'Yeşil 4x4 · kabinli, tepe lambalı' },
+    { name: 'Kartal 100', hp: 100, cost: 2600, color: '#8f1d20', s: 0.99, body: 'longnose', spr: 't5', cab: true, stacks: 1, rr: 0.88, fr: 0.56, wb: 3.02, tag: 'Uzun burun · 4x4 çekiş' },
+    { name: 'Pehlivan 125', hp: 125, cost: 4000, color: '#51687d', s: 1.03, body: 'big4wd', spr: 't6', cab: true, stacks: 2, rr: 0.92, fr: 0.68, wb: 2.95, bullbar: true, tag: 'Dev eşit tekerlekli 4x4' },
+    { name: 'Yıldırım 150', hp: 150, cost: 6000, color: '#e6b10f', s: 1.06, body: 'racer', spr: 't7', cab: true, stacks: 2, rr: 0.90, fr: 0.48, wb: 2.92, spoiler: true, tag: 'Arka kanatlı yarış traktörü' },
+    { name: 'Kızıl 185', hp: 185, cost: 8500, color: '#8a1a12', s: 1.10, body: 'heavy', spr: 't8', cab: true, stacks: 2, rr: 0.92, fr: 0.54, wb: 2.98, duals: true, bullbar: true, tag: 'Çift teker ağır hizmet' },
+    { name: 'Titan 230', hp: 230, cost: 12000, color: '#232427', s: 1.13, body: 'dragster', spr: 't9', cab: false, stacks: 2, rr: 0.95, fr: 0.38, wb: 3.18, duals: true, blower: true, tag: 'Açık kafes V8 Dragster' },
+    { name: 'Kızıl Tepe Canavarı', hp: 300, cost: 16000, color: '#b5231a', s: 1.17, body: 'monster', spr: 't10', cab: true, stacks: 3, rr: 0.95, fr: 0.54, wb: 3.08, duals: true, blower: true, bullbar: true, flames: true, tag: 'Alev boyalı 3 egzozlu canavar' },
+    { name: 'Bozkurt 380', hp: 380, cost: 22000, color: '#1f4b82', s: 1.20, body: 'tracked', spr: 't11', cab: true, stacks: 3, rr: 0.92, fr: 0.58, wb: 3.05, tracked: true, blower: true, bullbar: true, tag: 'Arka tank paletli zırhlı' },
+    { name: 'Altın Efsane 500', hp: 500, cost: 32000, color: '#d79a10', s: 1.24, body: 'legend', spr: 't12', cab: true, stacks: 4, rr: 0.96, fr: 0.56, wb: 3.15, duals: true, blower: true, spoiler: true, bullbar: true, tag: '4 egzozlu altın şampiyon' },
   ];
 
   const UPGRADES = [
