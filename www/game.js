@@ -93,7 +93,7 @@
     rims: ['fabrika', 'altin'],
     horn: 'klasik',
     horns: ['klasik'],
-    plate: 'RHF',
+    plate: 'SGS',
     tr: 0,
     trs: [0],
     doneMis: [],
@@ -133,7 +133,7 @@
   if (!save.trs.includes(save.tr)) save.tr = 0;
   if (save.load >= LOADS.length || save.load < 0) save.load = 0;
   if (save.weather >= WEATHERS.length || save.weather < 0) save.weather = 0;
-  if (!save.plate || typeof save.plate !== 'string') save.plate = 'RHF';
+  if (!save.plate || typeof save.plate !== 'string' || save.plate === 'RHF') save.plate = 'SGS';
   if (!save.trNames || typeof save.trNames !== 'object') save.trNames = {};
   if (!save.stickers || typeof save.stickers !== 'object') save.stickers = {};
 
@@ -517,7 +517,7 @@
     $('hGift').textContent = giftReady ? '🎁' : '✅';
     $('misDot').classList.toggle('on', giftReady);
     const T = TRACTORS[save.tr];
-    $('hTr').textContent = `${trName(save.tr)} · ${T.hp} beygir${save.plate && save.plate !== 'RHF' ? ' · ' + save.plate : ''}`;
+    $('hTr').textContent = `${trName(save.tr)} · ${T.hp} beygir${save.plate && save.plate !== 'SGS' ? ' · ' + save.plate : ''}`;
     const ld = LOADS[loadIdx], bd = save.best[ld.id];
     const w = WEATHERS[weatherIdx];
     const totMult = +(ld.mult * w.mult).toFixed(2);
@@ -692,7 +692,7 @@
       };
       hc.appendChild(hb);
     }
-    $('plateInp').value = save.plate || 'RHF';
+    $('plateInp').value = save.plate || 'SGS';
   }
   function saveTrName() {
     const own = save.trs.includes(viewTr);
@@ -708,7 +708,7 @@
   $('nameInp').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveTrName(); } });
   $('nameReset').onclick = () => { $('nameInp').value = ''; saveTrName(); };
   $('plateSave').onclick = () => {
-    const val = ($('plateInp').value || '').trim().toUpperCase().slice(0, 8) || 'RHF';
+    const val = ($('plateInp').value || '').trim().toUpperCase().slice(0, 8) || 'SGS';
     save.plate = val; persist(); unlock(); blip(660, 0.08);
     showToast(`🪧 Plaka güncellendi: ${val}`);
     drawPreview();
@@ -846,7 +846,7 @@
   function renderRecords() {
     const rk = rankInfo();
     $('recRank').textContent = `${rk.cur.icon} ${rk.cur.name}${rk.next ? ` (Sonraki: ${rk.next.name})` : ' (ZİRVE)'}`;
-    $('recPlate').textContent = save.plate || 'RHF';
+    $('recPlate').textContent = save.plate || 'SGS';
     $('recTotDist').textContent = `${fmt(Math.round(save.totDist || 0))} m (${save.pulls || 0} çekiş)`;
     $('recPerf').textContent = `${save.perfects || 0} kez`;
     $('recSaves').textContent = `${save.closeSaves || 0} kez`;
@@ -1990,7 +1990,7 @@
 
       // Plaka & beygir yazısı
       if (D === 1) {
-        const badge = (save.plate || 'RHF').slice(0, 8);
+        const badge = (save.plate || 'SGS').slice(0, 8);
         const sz = badge.length > 5 ? 0.15 : 0.2;
         const txtCol = body === 'racer' ? '#1e1e1e' : body === 'legend' ? '#fff' : '#ffc53d';
         mtext(badge, 1.38, body === 'dragster' ? 1.04 : 1.28, sz, txtCol);
@@ -2421,7 +2421,7 @@
     ctx.restore();
     if (isGhost) return;
     // plaka (tavan kenarında)
-    if (D === 1 && save.plate && save.plate !== 'RHF') {
+    if (D === 1 && save.plate && save.plate !== 'SGS') {
       const py = (T.cab ? 2.445 : T.body === 'dragster' ? 2.44 : 2.38) + vib, t = save.plate.slice(0, 8), w = 0.2 + t.length * 0.085;
       ctx.fillStyle = '#14161a'; rr(0.1 - w / 2 - 0.015, py - 0.015, w + 0.03, 0.17, 0.03);
       ctx.fillStyle = '#f6f6f2'; rr(0.1 - w / 2, py, w, 0.14, 0.02);

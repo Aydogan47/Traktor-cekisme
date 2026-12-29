@@ -1,6 +1,6 @@
 # Traktör Çekişme 🚜
 
-Red Hill Friends'in mobil traktör çekişme oyunu. Bu depo **Android için** geliştiriliyor; ilk adım tarayıcıda çalışan prototip, aynı kod Capacitor ile Android uygulamasına (APK / AAB) dönüştürülüyor.
+Stark Game Solutions'ın mobil traktör çekişme oyunu. Bu depo **Android için** geliştiriliyor; ilk adım tarayıcıda çalışan prototip, aynı kod Capacitor ile Android uygulamasına (APK / AAB) dönüştürülüyor.
 
 ## Nasıl oynanır
 
