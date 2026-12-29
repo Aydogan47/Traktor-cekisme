@@ -1,0 +1,2 @@
+Özel korna: buraya "korna-ozel.mp3" adlı bir ses dosyası koyarsan garajdaki korna listesinde "Özel Ses" olarak çıkar.
+Kendi kaydettiğin ya da kullanma hakkın olan bir ses koy.

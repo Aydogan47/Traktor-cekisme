@@ -36,6 +36,9 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Uygulama ikonu (android-res klasöründen)
+        run: cp -r android-res/* android/app/src/main/res/
+
       - name: Ekranı dikey kilitle
         run: |
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml

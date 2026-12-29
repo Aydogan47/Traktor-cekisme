@@ -87,6 +87,12 @@
   .paintbtn small { font-size:11px; } .paintbtn.sel { background:var(--gold); }
   .swatch { display:inline-block; width:26px; height:26px; border-radius:50%; border:3px solid var(--dark); }
   .platerow { display:flex; gap:6px; align-items:center; }
+  .namerow { margin:6px 0 8px; }
+  .slotrow { display:flex; gap:6px; margin-bottom:8px; }
+  .slotbtn { flex:1; font-size:13px; padding:8px 6px; }
+  .slotbtn.sel { outline:3px solid var(--red); }
+  .paintbtn.stk canvas { width:48px; height:32px; display:block; margin:0 auto 2px; }
+  .namerow input { text-transform:none !important; letter-spacing:0 !important; }
   .platerow input { flex:1; font:inherit; font-weight:900; font-size:15px; text-transform:uppercase; letter-spacing:2px; padding:7px 10px; border:3px solid var(--dark); border-radius:10px; background:#fff; color:var(--dark); user-select:text; -webkit-user-select:text; }
 
   /* Lig, Rekorlar, Görevler & Günlük Ödül */
@@ -332,12 +338,15 @@
     <canvas id="pv"></canvas>
     <div class="trhead"><button class="iconbtn" id="trPrev" aria-label="Önceki traktör">◀</button><div><b id="trName"></b><small id="trSub"></small></div><button class="iconbtn" id="trNext" aria-label="Sonraki traktör">▶</button></div>
     <div id="trStats"></div>
+    <div class="platerow namerow" id="nameRow"><input id="nameInp" maxlength="18" aria-label="Traktörünün adı" enterkeyhint="done" autocomplete="off"><button id="nameSave">🏷️ İSİM VER</button><button class="iconbtn" id="nameReset" aria-label="Model adına dön">↺</button></div>
+    <div class="need" id="nameLock">Traktörü alınca ona istediğin ismi verebilirsin.</div>
     <button class="go buy" id="trBtn"></button>
     <div class="need" id="trNeed"></div>
     <div class="trdots" id="trDots"></div>
   </div>
   <div class="card"><div class="sec">PARÇALAR · BÜTÜN TRAKTÖRLERDE GEÇERLİ</div><div id="upgs"></div></div>
   <div class="card"><div class="sec">BOYA</div><div class="pgrid" id="paints"></div></div>
+  <div class="card"><div class="sec">🏁 ÇIKARTMALAR (SEÇİLİ TRAKTÖRE)</div><div class="slotrow" id="stkSlots"></div><div class="pgrid" id="stickers"></div><div class="need" id="stkLock">Traktörü alınca çıkartma yapıştırabilirsin.</div></div>
   <div class="card"><div class="sec">JANT RENGİ</div><div class="pgrid" id="rims"></div></div>
   <div class="card"><div class="sec">KORNA SESİ (DENEMEK İÇİN DOKUN)</div><div class="pgrid" id="horns"></div></div>
   <div class="card">
