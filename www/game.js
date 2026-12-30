@@ -576,12 +576,18 @@
   function statBar(label, v, max) {
     return `<div class="stat"><span>${label}</span><i><b style="width:${Math.min(100, v / max * 100).toFixed(0)}%"></b></i></div>`;
   }
+  let gTab = 'parca';
+  function setGTab(t) {
+    gTab = t;
+    document.querySelectorAll('#gTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    document.querySelectorAll('#garage .gpanel').forEach((p) => p.classList.toggle('on', p.dataset.p === t));
+  }
   function renderGarage() {
     $('gCoins').textContent = fmt(save.coins);
     const T = TRACTORS[viewTr], own = save.trs.includes(viewTr), sel = save.tr === viewTr;
     const custom = save.trNames[viewTr];
-    $('trName').textContent = `${viewTr + 1}. ${trName(viewTr)}`;
-    $('trSub').textContent = `${custom ? T.name + ' · ' : ''}${T.hp} beygir · ${T.tag || (T.cab ? 'Kabinli' : 'Açık kasa')}`;
+    $('trName').textContent = trName(viewTr);
+    $('trSub').textContent = `${viewTr + 1}/${TRACTORS.length} · ${custom ? T.name + ' · ' : ''}${T.hp} beygir · ${T.tag || (T.cab ? 'Kabinli' : 'Açık kasa')}`;
     $('nameRow').style.display = own ? 'flex' : 'none';
     $('nameLock').style.display = own ? 'none' : 'block';
     if (document.activeElement !== $('nameInp')) $('nameInp').value = custom || '';
@@ -595,6 +601,7 @@
     else if (own) { b.textContent = 'BUNU KULLAN'; b.disabled = false; }
     else { b.textContent = `SATIN AL · 🪙 ${fmt(T.cost)}`; b.disabled = save.coins < T.cost; }
     $('trNeed').textContent = !own && save.coins < T.cost ? `${fmt(T.cost - save.coins)} altın daha biriktir` : '';
+    setGTab(gTab);
     $('trDots').innerHTML = TRACTORS.map((t, i) => `<button class="${i === viewTr ? 'cur' : ''} ${save.trs.includes(i) ? 'own' : ''}" data-i="${i}" aria-label="${esc(t.name)}">${i + 1}</button>`).join('');
     drawPreview();
     // parçalar
@@ -715,6 +722,7 @@
   };
   $('trPrev').onclick = () => { viewTr = (viewTr + TRACTORS.length - 1) % TRACTORS.length; blip(440, 0.05); renderGarage(); };
   $('trNext').onclick = () => { viewTr = (viewTr + 1) % TRACTORS.length; blip(440, 0.05); renderGarage(); };
+  $('gTabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { setGTab(b.dataset.tab); blip(440, 0.04); const G = $('garage'), tb = $('gTabs'); if (G.scrollTop > tb.offsetTop) G.scrollTop = tb.offsetTop; } };
   $('trDots').onclick = (e) => { const b = e.target.closest('button'); if (b) { viewTr = +b.dataset.i; blip(440, 0.05); renderGarage(); } };
   $('trBtn').onclick = () => {
     const T = TRACTORS[viewTr];
@@ -737,11 +745,17 @@
     ctx = pc; pc.setTransform(DPR, 0, 0, DPR, 0, 0);
     const T = TRACTORS[viewTr], S = T.s, wb = T.wb || 2.7;
     W = w; ppm = Math.min(w / ((wb + 3.0) * S + 0.6), h / (3.1 * S + 0.35)); groundY = h * 0.88; camX = (wb * 0.47) * S; mudCoat = 0; run = null; flipA = 0;
-    const sky = pc.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8fd0f0'); sky.addColorStop(1, '#e3f4fb');
-    pc.fillStyle = sky; pc.fillRect(0, 0, w, h);
-    pc.fillStyle = '#c9573f'; pc.beginPath(); pc.moveTo(0, groundY); pc.quadraticCurveTo(w * 0.25, h * 0.3, w * 0.55, groundY); pc.quadraticCurveTo(w * 0.8, h * 0.45, w, groundY); pc.fill();
-    pc.fillStyle = '#6e4627'; pc.fillRect(0, groundY, w, h - groundY);
-    pc.fillStyle = '#6b8f3a'; pc.fillRect(0, groundY - 4, w, 6);
+    // atölye vitrini: sıcak duvar, spot ışığı, beton zemin
+    const wall = pc.createLinearGradient(0, 0, 0, groundY); wall.addColorStop(0, '#3b2619'); wall.addColorStop(1, '#6a4329');
+    pc.fillStyle = wall; pc.fillRect(0, 0, w, groundY);
+    pc.fillStyle = 'rgba(255,255,255,.04)'; for (let x = 0; x < w; x += 26) pc.fillRect(x, 0, 2, groundY);
+    const spot = pc.createRadialGradient(w * 0.5, h * 0.05, 4, w * 0.5, h * 0.35, w * 0.62); spot.addColorStop(0, 'rgba(255,214,150,.55)'); spot.addColorStop(1, 'rgba(255,214,150,0)');
+    pc.fillStyle = spot; pc.fillRect(0, 0, w, groundY);
+    const fl = pc.createLinearGradient(0, groundY, 0, h); fl.addColorStop(0, '#8b7a6a'); fl.addColorStop(1, '#4b3d33');
+    pc.fillStyle = fl; pc.fillRect(0, groundY, w, h - groundY);
+    const pool = pc.createRadialGradient(w * 0.5, groundY + 2, 2, w * 0.5, groundY + 2, w * 0.45); pool.addColorStop(0, 'rgba(255,225,170,.45)'); pool.addColorStop(1, 'rgba(255,225,170,0)');
+    pc.save(); pc.translate(0, groundY); pc.scale(1, 0.16); pc.fillStyle = pool; pc.beginPath(); pc.arc(w * 0.5, 0, w * 0.48, 0, Math.PI * 2); pc.fill(); pc.restore();
+    pc.fillStyle = '#ffc53d'; pc.fillRect(0, groundY - 2, w, 3);
     noSled = true;
     try {
       if (!save.trs.includes(viewTr)) pc.globalAlpha = 0.94;
@@ -2297,7 +2311,7 @@
     return [h, h];
   }
   // (0,0) sol üst köşe, y aşağı. D=-1 ise ayna görüntüsü düzeltilir
-  function drawSticker(c, id, w, h, D) {
+  function drawSticker(c, id, w, h, D, flat) {
     c.save();
     if (D === -1) { c.translate(w, 0); c.scale(-1, 1); }
     const R = Math.min(w, h) * 0.12;
@@ -2306,8 +2320,8 @@
       rrect(0, 0, w, h, R); c.save(); c.clip();
       c.fillStyle = a; c.fillRect(0, 0, w, h);
       c.fillStyle = b; c.beginPath(); c.moveTo(w * 0.5, 0); c.lineTo(w, 0); c.lineTo(w, h); c.lineTo(w * 0.5, h); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, 0, w, h * 0.18);
-      c.restore(); c.lineWidth = Math.max(1, h * 0.06); c.strokeStyle = 'rgba(255,255,255,.9)'; rrect(0, 0, w, h, R); c.stroke();
+      if (!flat) c.fillStyle = 'rgba(255,255,255,.18)', c.fillRect(0, 0, w, h * 0.18);
+      c.restore(); if (!flat) { c.lineWidth = Math.max(1, h * 0.06); c.strokeStyle = 'rgba(255,255,255,.9)'; rrect(0, 0, w, h, R); c.stroke(); }
     };
     const star = (cx, cy, ro, ri, n, rot) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? ri : ro, a = rot + (Math.PI * i) / n; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
     if (id === 'tr') {
@@ -2315,7 +2329,7 @@
       c.fillStyle = '#fff'; c.beginPath(); c.arc(w * 0.375, h * 0.5, h * 0.25, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#e30a17'; c.beginPath(); c.arc(w * 0.415, h * 0.5, h * 0.2, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#fff'; star(w * 0.565, h * 0.5, h * 0.125, h * 0.05, 5, -Math.PI);
-      c.lineWidth = Math.max(1, h * 0.05); c.strokeStyle = 'rgba(255,255,255,.85)'; rrect(0, 0, w, h, R); c.stroke();
+      if (!flat) { c.lineWidth = Math.max(1, h * 0.05); c.strokeStyle = 'rgba(255,255,255,.85)'; rrect(0, 0, w, h, R); c.stroke(); }
     } else if (id === 'sk') stripes('#ffcc00', '#c8102e');
     else if (id === 'sl') stripes('#ffd400', '#0b2a6f');
     else if (id === 'sb') stripes('#111111', '#f5f5f5');
@@ -2347,24 +2361,106 @@
     }
     c.restore();
   }
-  function drawTrStickers(trI, m, P, vib, D) {
-    const sk = save.stickers && save.stickers[trI];
-    if (!sk || !save.trs.includes(trI)) return;
-    const put = (id, cx, cy, hm) => {
-      if (!id || id === 'yok') return;
-      const [w, h] = stickerSize(id, hm * P);
-      ctx.save(); ctx.translate(cx - w / 2, cy - h / 2 - vib * P); drawSticker(ctx, id, w, h, D); ctx.restore();
-    };
-    const pl = m.plate, no = m.nose;
-    const big = (id) => (id === 'alev' ? 0.3 : ['yildiz', 'no1'].includes(id) ? 0.27 : 0.23);
-    const kx = Math.max(pl[0] + 0.35 * P, m.front[0] - (m.FR + 0.18) * P - (sk.kaput === 'alev' ? 0.12 * P : 0));
-    put(sk.kaput, kx, pl[1] - 0.31 * P, big(sk.kaput));
-    if (!m.tracked) put(sk.camurluk, m.rear[0] + 0.24 * m.RR * P, m.rear[1] - (m.RR + 0.11) * P, big(sk.camurluk) * 0.8);
+  // ---- Boyaya işlenmiş çıkartma ve isim ----
+  // Sprite'lar "k + d × boya" diye ayrık: k = boyadan bağımsız ışık/parlama, d = boyanın aldığı ışık.
+  // Çıkartma ve yeni isim boyanın yerine geçen renk olarak hesaplanır: gölge, parlama, panel çizgisi
+  // ve kirlilik aynen üstünden geçer, boyanın bittiği yerde çıkartma da biter.
+  const STK = window.TR_STK || {};
+  const RAW = new Map(), BAKE = new Map();
+  function rawKD(n) {
+    if (RAW.has(n)) return RAW.get(n);
+    const k = img(n + '_k'), d = img(n + '_d');
+    if (!k || !d) return null;
+    let v = null;
+    try {
+      const w = k.width, h = k.height, rd = (im) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return g.getImageData(0, 0, w, h).data; };
+      v = { w, h, k: rd(k), d: rd(d) };
+    } catch (e) { v = null; }
+    RAW.set(n, v); return v;
+  }
+  const hash2 = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function stkPlace(spr, slot, id) {
+    const S = STK[spr] && STK[spr].yer && STK[spr].yer[slot];
+    if (!S) return null;
+    const [w1, h1] = stickerSize(id, 1), A = w1 / h1;
+    const key = A > 2.1 ? '2.4' : A > 1.7 ? '1.9' : A > 1.2 ? '1.5' : '1';
+    return S[key] || S['1'] || null;
+  }
+  function bakedBody(trI, T, m, hex, D) {
+    const sk = (save.stickers && save.stickers[trI]) || {}, nm = (save.trNames && save.trNames[trI]) || '';
+    const list = SLOTS.map((so) => [so.id, sk[so.id]]).filter(([, id]) => id && id !== 'yok');
+    if (!list.length && !nm) return null;
+    const key = [T.spr, hex, D, nm, list.map((x) => x.join(':')).join(',')].join('|');
+    if (BAKE.has(key)) { const v = BAKE.get(key); BAKE.delete(key); BAKE.set(key, v); return v; }
+    const R = rawKD(T.spr);
+    if (!R) return null;
+    const { w, h } = R, kk = new Uint8ClampedArray(R.k), dd = new Uint8ClampedArray(R.d);
+    const L = STK[T.spr];
+    // çıkartma katmanı (renk + örtme), sprite pikselinde
+    const lay = document.createElement('canvas'); lay.width = w; lay.height = h;
+    const g = lay.getContext('2d');
+    for (const [slot, id] of list) {
+      const pl = stkPlace(T.spr, slot, id); if (!pl) continue;
+      const [cx, cy, hh, ang] = pl, [sw, sh] = stickerSize(id, hh);
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.translate(-sw / 2, -sh / 2); drawSticker(g, id, sw, sh, D, true); g.restore();
+    }
+    // yeni isim: eski model adını sil, aynı renk ve ışıkta yenisini yaz
+    let tm = null;
+    if (nm && L && L.lb) {
+      const [x0, y0, x1, y1] = L.lb, X0 = Math.max(0, x0 - 3), X1 = Math.min(w - 1, x1 + 3), Y0 = Math.max(1, y0 - 3), Y1 = Math.min(h - 2, y1 + 3);
+      for (let x = X0; x <= X1; x++) {
+        const ia = ((Y0 - 1) * w + x) * 4, ib = ((Y1 + 1) * w + x) * 4;
+        for (let y = Y0; y <= Y1; y++) {
+          const t = (y - Y0 + 1) / (Y1 - Y0 + 2), i = (y * w + x) * 4;
+          for (let j = 0; j < 3; j++) { kk[i + j] = R.k[ia + j] * (1 - t) + R.k[ib + j] * t; dd[i + j] = R.d[ia + j] * (1 - t) + R.d[ib + j] * t; }
+        }
+      }
+      const txt = nm.toLocaleUpperCase('tr-TR'), cap = y1 - y0 + 1, bw = x1 - x0 + 1;
+      const tc = document.createElement('canvas'); tc.width = w; tc.height = h; const t2 = tc.getContext('2d');
+      let fs = Math.round(cap / 0.72); t2.font = `italic 900 ${fs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+      const maxW = bw * 1.45; let tw = t2.measureText(txt).width;
+      if (tw > maxW) { fs = Math.max(8, Math.floor(fs * maxW / tw)); t2.font = `italic 900 ${fs}px system-ui, -apple-system, 'Segoe UI', sans-serif`; tw = t2.measureText(txt).width; }
+      const cxT = Math.max(tw / 2 + 4, Math.min(w - tw / 2 - 4, (x0 + x1) / 2));
+      t2.textAlign = 'center'; t2.textBaseline = 'alphabetic'; t2.fillStyle = '#fff';
+      t2.save(); t2.translate(cxT, y1 + 1 - (cap - fs * 0.72) / 2); if (D === -1) t2.scale(-1, 1); t2.fillText(txt, 0, 0); t2.restore();
+      tm = t2.getImageData(0, 0, w, h).data;
+      const kt = L.kt, dt = L.dt;
+      for (let i = 0; i < tm.length; i += 4) {
+        const a = tm[i + 3] / 255; if (!a) continue;
+        for (let j = 0; j < 3; j++) { kk[i + j] = kk[i + j] * (1 - a) + kt[j] * a; dd[i + j] = dd[i + j] * (1 - a) + dt[j] * a; }
+      }
+    }
+    const S = g.getImageData(0, 0, w, h).data;
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const og = out.getContext('2d'), O = og.createImageData(w, h), o = O.data;
+    const r = [1, 3, 5].map((i) => s2l(parseInt(hex.slice(i, i + 2), 16) / 255)), Q = 4095 / 3.2;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+      const al = R.k[i + 3]; if (!al) continue;
+      let a = S[i + 3] / 255;
+      if (a) {
+        // vinil dokusu: ince çizik ve aşınma noktaları, kenarda biraz daha fazla
+        const n1 = hash2(x, y), n2 = hash2(x >> 2, y >> 2);
+        if (n1 > 0.996 || (n2 > 0.985 && n1 > 0.8)) a *= 0.55;
+        a *= 0.97;
+      }
+      for (let j = 0; j < 3; j++) {
+        const alb = a ? DEC[S[i + j]] / 1.6 * a + r[j] * (1 - a) : r[j];
+        let lin = DEC[kk[i + j]] + DEC[dd[i + j]] * alb;
+        if (a) lin += DEC[dd[i + j]] * 0.035 * a; // vinilin hafif parlaklığı
+        o[i + j] = TONE[Math.min(4095, (lin * Q) | 0)];
+      }
+      o[i + 3] = al;
+    }
+    og.putImageData(O, 0, 0);
+    BAKE.set(key, out);
+    if (BAKE.size > 14) BAKE.delete(BAKE.keys().next().value);
+    return out;
   }
   function drawSprRig(T, trI, isGhost, thr, nitroOn, pitch, D, rrR, frR, wb) {
     const m = TS.tractors[T.spr], P = m.ppm, O = m.origin;
     const col = drawPaint || (isGhost ? null : (PAINTS.find((p) => p.id === paintIdFor(trI)) || {}).col);
-    const body = (col && tinted(T.spr, col)) || img(T.spr);
+    const own = !isGhost && save.trs.includes(trI);
+    const body = (own && bakedBody(trI, T, m, col || m.color, D)) || (col && tinted(T.spr, col)) || img(T.spr);
     const rimCol = !isGhost && RIM_TINT[save.rim] && save.trs.includes(trI) ? RIM_TINT[save.rim] : m.rimcol;
     const rimImg = tinted('jant_' + m.rim, rimCol) || tinted('jant_' + m.rim, m.rimcol);
     const vib = isGhost ? 0 : Math.sin(performance.now() * 0.11) * 0.012 * (0.25 + thr + (nitroOn ? 0.5 : 0));
@@ -2408,7 +2504,6 @@
       far(t1, m.FR, fa + 0.2, m.front[0], m.front[1] - up);
     }
     ctx.drawImage(body, 0, -vib * P);
-    if (!isGhost) drawTrStickers(trI, m, P, vib, D);
     // ön ağırlıklar: yükseltme seviyesi kadar plaka
     const wi = img('agirlik');
     if (wi && !isGhost) for (let i = 0; i < Math.min(5, save.lv.agirlik); i++) ctx.drawImage(wi, m.nose[0] + (i * 0.105 - 0.09) * P, m.nose[1] - (0.36 + vib) * P);
